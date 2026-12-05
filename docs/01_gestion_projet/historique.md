@@ -21,3 +21,12 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Création des ADR `0001` à `0004` (`docs/02_architecture/adr/`) et du modèle de données unifié (`docs/02_architecture/data_model.md`).
   - Initialisation de `dev_agile/user_stories.md`, `dev_agile/backlog.md`, `dev_agile/sprint_current.md` et `docs/guide_utilisateur.md`.
   - Création du rapport de livraison `important/done/20261205_Phase0_Cadrage_Architecture.md`.
+
+### Sprint 1 — Socle Technique & Infrastructure (`feature/sprint-1-socle`)
+- **Action** : Création complète du workspace Rust hexagonal (`crates/`), des deux runtimes (`apps/server` Axum + `apps/desktop` Tauri 2), du frontend SvelteKit + UIkit (`apps/web`), des migrations SQLite & PostgreSQL et de la stack Podman (`infra/`).
+- **Livrables** :
+  - `Cargo.toml`, `crates/core-domain/`, `crates/core-application/`, `crates/infra-{db,search,storage,stt,ai}/`.
+  - `apps/server/`, `apps/desktop/src-tauri/`, `apps/web/`.
+  - `infra/compose.yml`, `infra/Containerfile.server`, `infra/.env.example`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/04_deploiement/podman_setup.md`, mise à jour `docs/guide_utilisateur.md` (v0.2.0).
+  - Rapport : `important/done/20261205_Sprint1_Socle_Technique.md`.

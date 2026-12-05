@@ -1,5 +1,12 @@
-.Wails-build
 .DS_Store
 .env
-node_modules
-
+infra/.env
+node_modules/
+target/
+data/
+apps/web/.svelte-kit/
+apps/web/build/
+apps/desktop/src-tauri/target/
+*.db
+*.db-shm
+*.db-wal

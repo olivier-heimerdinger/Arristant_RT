@@ -1,0 +1,105 @@
+# Stack auto-hébergée Assistant R.T. (Podman Compose / Docker Compose)
+# Démarrage socle : podman compose -f infra/compose.yml --env-file infra/.env up -d
+# Avec profil IA + STT : podman compose -f infra/compose.yml --env-file infra/.env --profile ai --profile stt up -d
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    container_name: assistant_rt_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-assistant_rt}
+      POSTGRES_USER: ${POSTGRES_USER:-assistant_rt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-assistant_rt} -d ${POSTGRES_DB:-assistant_rt}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  meilisearch:
+    image: docker.io/getmeili/meilisearch:v1.12
+    container_name: assistant_rt_meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: ${MEILI_ENV:-development}
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-changeme_meili_master_key}
+    ports:
+      - "${MEILI_PORT:-7700}:7700"
+    volumes:
+      - meili_data:/meili_data
+
+  rustfs:
+    image: docker.io/rustfs/rustfs:latest
+    container_name: assistant_rt_rustfs
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-assistant_rt}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-changeme_rustfs_secret}
+    ports:
+      - "${RUSTFS_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfs_data:/data
+
+  server:
+    build:
+      context: ..
+      dockerfile: infra/Containerfile.server
+    container_name: assistant_rt_server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+    environment:
+      PORT: 8080
+      RUST_LOG: ${RUST_LOG:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER:-assistant_rt}:${POSTGRES_PASSWORD:-changeme_dev_only}@postgres:5432/${POSTGRES_DB:-assistant_rt}
+      MEILISEARCH_URL: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-changeme_meili_master_key}
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      STT_PROVIDER: ${STT_PROVIDER:-whisper (self-hosted)}
+      AI_PROVIDER: ${AI_PROVIDER:-ollama (local)}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+
+  # Profil optionnel : IA locale (Ollama)
+  ollama:
+    image: docker.io/ollama/ollama:latest
+    container_name: assistant_rt_ollama
+    profiles: ["ai"]
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # Profil optionnel : Dictée vocale auto-hébergée (Faster-Whisper)
+  whisper:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    container_name: assistant_rt_whisper
+    profiles: ["stt"]
+    restart: unless-stopped
+    ports:
+      - "${WHISPER_PORT:-8001}:8000"
+
+  # Profil optionnel : Concurrent STT auto-hébergé ultra-léger (Vosk)
+  vosk:
+    image: docker.io/alphacep/kaldi-fr:latest
+    container_name: assistant_rt_vosk
+    profiles: ["stt-alt"]
+    restart: unless-stopped
+    ports:
+      - "${VOSK_PORT:-2700}:2700"
+
+volumes:
+  pg_data:
+  meili_data:
+  rustfs_data:
+  ollama_data:

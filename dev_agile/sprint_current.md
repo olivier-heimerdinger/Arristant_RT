@@ -1,23 +1,19 @@
-# Sprint Actif — Sprint 0 (Cadrage & Fondations) → Préparation Sprint 1
+# Sprint Actif — Sprint 1 (Socle Technique & Infrastructure) → Préparation Sprint 2
 
-## Objectif du Sprint 0 (En cours de clôture)
-Assainir le dépôt, formaliser l'architecture duale (Desktop Tauri 2 + Webservice Axum/Podman, SQLite + PostgreSQL, Tantivy + Meilisearch, Whisper + STT concurrent), initialiser la gouvernance documentaire et préparer le démarrage du socle technique.
+## Objectif du Sprint 1 (Terminé — Prêt pour recette)
+Mettre en place l'architecture hexagonale complète (Rust + SvelteKit + Tauri 2 + Axum + SQLite/PostgreSQL + Podman) avec une première tranche verticale fonctionnelle (État des services + CRUD Projets).
 
-### DONE (Sprint 0 — Clôturé)
-- [x] Création des branches Git Flow (`develop` et `feature/phase-0-cadrage`).
-- [x] Réécriture du `README.md`, `dev_agile/PRD.md` et `docs/01_gestion_projet/ai_system_prompt.md`.
-- [x] Rédaction des ADR `0001` à `0004` dans `docs/02_architecture/adr/`.
-- [x] Rédaction du modèle de données unifié (`docs/02_architecture/data_model.md`).
-- [x] Initialisation de `dev_agile/user_stories.md` et `dev_agile/backlog.md`.
-- [x] Structuration de `docs/guide_utilisateur.md` et rédaction du rapport `important/done/20261205_Phase0_Cadrage_Architecture.md`.
-- [x] Mise à jour de `docs/01_gestion_projet/historique.md` et commit Phase 0.
+### DONE (Sprint 1)
+- [x] **P1-01** : Workspace Cargo Rust hexagonal (`core-domain`, `core-application`, `infra-db`, `infra-search`, `infra-storage`, `infra-stt`, `infra-ai`).
+- [x] **P1-02** : Frontend SvelteKit + TypeScript strict + UIkit + Modern Normalize + `TransportClient` dual (`apps/web`).
+- [x] **P1-03** : Points d'entrée `apps/server` (Axum REST) et `apps/desktop` (Tauri 2 IPC) partageant le même cœur Rust.
+- [x] **P1-04** : Migrations SQL initiales SQLite et PostgreSQL (`crates/infra-db/migrations/`) + tests unitaires et d'intégration.
+- [x] **P1-05** : Stack Podman (`infra/compose.yml`, `infra/Containerfile.server`, `infra/.env.example`) + documentation `docs/04_deploiement/podman_setup.md` et `docs/03_api/api_contract.md`.
+- [x] **P1-06** : Shell UI principal (sidebar, thème Système/Clair/Sombre, Dashboard R.T., CRUD Projets) + mise à jour `docs/guide_utilisateur.md`.
 
 ---
 
-## Prochain Sprint — Sprint 1 : Socle Technique & Infrastructure (À démarrer après validation)
-- [ ] **P1-01** : Workspace Rust hexagonal (`crates/`).
-- [ ] **P1-02** : Frontend SvelteKit + UIkit + `TransportClient`.
-- [ ] **P1-03** : Points d'entrée `apps/desktop` (Tauri 2) et `apps/server` (Axum).
-- [ ] **P1-04** : Migrations SQLite & PostgreSQL + tests d'intégration.
-- [ ] **P1-05** : Stack Podman (`infra/compose.yml`) + documentation `docs/04_deploiement/`.
-- [ ] **P1-06** : Shell UI principal + mise à jour `docs/guide_utilisateur.md`.
+## Prochain Sprint — Sprint 2 : Système de Notes (type OneNote) & Éditeur Hybride WYSIWYG / Markdown
+- [ ] **P2-01** : CRUD complet Carnets → Sections → Pages & Sous-pages (Rust + SQLite/PostgreSQL + UI).
+- [ ] **P2-02** : Éditeur hybride **WYSIWYG ↔ Markdown** (Tiptap + sérialisation Markdown bidirectionnelle).
+- [ ] **P2-03** : Sauvegarde automatique, historique de révisions et pièces jointes (`BlobStorage`).
