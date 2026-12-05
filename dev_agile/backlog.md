@@ -1,1 +1,49 @@
-# Backlog Produit
+# Backlog Produit — Assistant R.T.
+
+Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
+
+---
+
+## Phase 0 — Cadrage, Nettoyage & Fondations Documentaires (Sprint 0)
+- [x] **P0-01** : Réaligner `README.md`, `dev_agile/PRD.md` et `docs/01_gestion_projet/ai_system_prompt.md`.
+- [x] **P0-02** : Rédiger les 4 ADR structurants (`docs/02_architecture/adr/0001` à `0004`).
+- [x] **P0-03** : Définir le modèle de données unifié SQLite/PostgreSQL (`docs/02_architecture/data_model.md`).
+- [x] **P0-04** : Initialiser `user_stories.md`, `backlog.md`, `sprint_current.md`, `docs/guide_utilisateur.md` et le gabarit `important/done/`.
+
+## Phase 1 — Socle Technique & Infrastructure (Sprint 1)
+- [ ] **P1-01** : Créer le workspace Cargo Rust (`crates/core-domain`, `crates/core-application`, `crates/infra-db`, `crates/infra-search`, `crates/infra-storage`, `crates/infra-stt`, `crates/infra-ai`).
+- [ ] **P1-02** : Initialiser le frontend SvelteKit (`apps/web`) avec TypeScript strict, UIkit, Modern Normalize et `TransportClient` (abstraction IPC / HTTP).
+- [ ] **P1-03** : Initialiser `apps/desktop` (Tauri 2) et `apps/server` (Axum) partageant le même cœur Rust.
+- [ ] **P1-04** : Implémenter les migrations SQL initiales (SQLite + PostgreSQL) via `sqlx` et tests d'intégration sur les deux moteurs.
+- [ ] **P1-05** : Créer la stack Podman (`infra/compose.yml` : PostgreSQL, Meilisearch, RustFS, Ollama/STT optionnels) et documenter dans `docs/04_deploiement/`.
+- [ ] **P1-06** : Construire le shell UI principal (sidebar, thème clair/sombre, page d'état de santé des services).
+
+## Phase 2 — Notes type OneNote & Éditeur Hybride WYSIWYG / Markdown (Sprint 2)
+- [ ] **P2-01** : CRUD complet Carnets → Sections → Pages & Sous-pages (Rust + SQLite/Postgres + UI).
+- [ ] **P2-02** : Intégrer l'éditeur hybride **WYSIWYG ↔ Markdown** (Tiptap + sérialisation Markdown bidirectionnelle).
+- [ ] **P2-03** : Sauvegarde automatique, historique de révisions (`page_revisions`) et pièces jointes (`BlobStorage`).
+
+## Phase 3 — Ticketing Rapide & Vue Kanban (Sprint 3)
+- [ ] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates, priorités, tags, temps passé).
+- [ ] **P3-02** : Vue Kanban interactive (colonnes personnalisables, drag & drop, limites WIP, filtres).
+- [ ] **P3-03** : Création rapide de ticket par raccourci clavier et conversion 1-clic depuis une note.
+
+## Phase 4 — Base Documentaire & Recherche Full-Text (Sprint 4)
+- [ ] **P4-01** : Espace Documentation structuré (table des matières, navigation arborescente, export Markdown/PDF).
+- [ ] **P4-02** : Implémenter `TantivySearchAdapter` (Desktop) et `MeilisearchAdapter` (Webservice) derrière le port `SearchEngine`.
+- [ ] **P4-03** : Palette de recherche globale (`Cmd+K`) avec facettes et surlignage d'extraits.
+
+## Phase 5 — Planification MS Project / Gantt (Sprint 5)
+- [ ] **P5-01** : Moteur Rust de planification (dépendances FS/SS/FF/SF, détection de cycles, calcul du chemin critique).
+- [ ] **P5-02** : Vue Gantt interactive (échelles temporelles, drag & drop de durées, jalons, liens visuels).
+- [ ] **P5-03** : Synchronisation temps réel Gantt ↔ Kanban ↔ Tickets.
+
+## Phase 6 — Dictée Vocale & Assistant IA (Sprint 6)
+- [ ] **P6-01** : Module d'enregistrement audio + port `SpeechToText` (**Whisper** + concurrent auto-hébergé **Sherpa-ONNX / Vosk**).
+- [ ] **P6-02** : Port `AiProvider` (**Ollama** local + **OpenAI / Anthropic**) et écran de configuration sécurisé.
+- [ ] **P6-03** : Workflows IA assistés avec prévisualisation : *Dictée/Note → Ticket structuré* et *Notes → Documentation/Tutoriel*.
+
+## Phase 7 — Tableau de Bord R.T., Rapports & Release v1.0 (Sprint 7)
+- [ ] **P7-01** : Dashboard R.T. consolidé (priorités, jalons, retards, activité récente).
+- [ ] **P7-02** : Génération de rapports de temps (dev / support / architecture) exportables.
+- [ ] **P7-03** : Tests E2E complets (Desktop + Webservice), audit qualité et finalisation `docs/guide_utilisateur.md`.
