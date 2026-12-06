@@ -9,6 +9,7 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
 | :--- | :--- |
 | `GET /api/v1/health` | `invoke("get_health")` |
+| `GET /api/v1/auth/me` *(identité Authelia `Remote-User` / `Remote-Email` / `Remote-Groups`)* | Retourne l'identité locale Desktop |
 
 **Réponse JSON (`200 OK`) :**
 ```json

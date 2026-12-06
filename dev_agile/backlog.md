@@ -56,3 +56,16 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [ ] **REC-02** : Passe de finitions visuelles globales (libellé `Préfixe tickets (ex: INFRA)` déjà amélioré ; ajustements esthétiques à venir selon vos retours).
 - [x] **REC-03** : Pouvoir **ajouter directement une tâche** depuis le diagramme de Gantt (`/gantt`), en plus de l'ajout de jalon.
 - [x] **REC-04** : Capacité de **cacher les colonnes de gauche** (menu latéral principal, Carnets/Pages dans `/notes`, Domaines et Sommaire dans `/docs`).
+
+---
+
+## Phase 8 — Déploiement Production Docker, Traefik & Authelia (Sprint 8)
+- [x] **P8-01** : Servir le frontend SvelteKit statique depuis `apps/server` (`ServeDir` + fallback SPA) + URL API relative en production (zéro CORS derrière Traefik).
+- [x] **P8-02** : Middleware Rust **Authelia ForwardAuth** (`Remote-User`, `Remote-Name`, `Remote-Email`, `Remote-Groups`), mode `AUTH_MODE=forward_auth` et endpoint `GET /api/v1/auth/me` affiché dans la sidebar.
+- [x] **P8-03** : `infra/Containerfile.prod` (multi-stage Node + Rust), `infra/compose.prod.yml` (labels Traefik TLS + middleware Authelia + réseau `web` + isolation réseau interne) et `infra/.env.prod.example`.
+- [x] **P8-04** : ADR-0005 et guide complet `docs/04_deploiement/production_traefik_authelia.md`.
+
+## Phase 9 — Multi-Utilisateur & Espace Invité Isolé (Sprint 9)
+- [ ] **P9-01** : Table `users` / `workspaces` (liaison automatique avec l'identité `Remote-User` d'Authelia ou création d'un espace dédié par invité).
+- [ ] **P9-02** : Cloisonnement des données (`owner_id` / `workspace_id`) sur Projets, Carnets, Pages, Tickets, Gantt et index de recherche (Tantivy / Meilisearch).
+- [ ] **P9-03** : Écran d'accueil / création d'espace invité en 1 clic et gestion des droits (Admin R.T. vs Invité).

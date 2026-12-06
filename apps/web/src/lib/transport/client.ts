@@ -252,9 +252,19 @@ export interface TranscriptionResult {
   duration_ms: number;
 }
 
+export interface AuthUser {
+  authenticated: boolean;
+  auth_mode: string;
+  username: string;
+  display_name: string | null;
+  email: string | null;
+  groups: string[];
+}
+
 export interface TransportClient {
   readonly mode: 'tauri-ipc' | 'http-rest';
   getHealth(): Promise<SystemHealth>;
+  getAuthMe(): Promise<AuthUser>;
   listProjects(): Promise<Project[]>;
   createProject(input: CreateProjectInput): Promise<Project>;
   deleteProject(id: string): Promise<void>;
@@ -332,6 +342,10 @@ export class HttpTransportClient implements TransportClient {
 
   getHealth(): Promise<SystemHealth> {
     return this.requestJson<SystemHealth>('/health');
+  }
+
+  getAuthMe(): Promise<AuthUser> {
+    return this.requestJson<AuthUser>('/auth/me');
   }
 
   listProjects(): Promise<Project[]> {
@@ -524,6 +538,17 @@ export class TauriTransportClient implements TransportClient {
     return this.invoke<SystemHealth>('get_health');
   }
 
+  async getAuthMe(): Promise<AuthUser> {
+    return {
+      authenticated: true,
+      auth_mode: 'desktop-local',
+      username: 'desktop-rt',
+      display_name: 'Mode Desktop',
+      email: null,
+      groups: ['local']
+    };
+  }
+
   listProjects(): Promise<Project[]> {
     return this.invoke<Project[]>('list_projects');
   }
@@ -662,14 +687,21 @@ export class TauriTransportClient implements TransportClient {
   }
 }
 
+export function resolveApiBaseUrl(explicit?: string): string {
+  if (explicit) return explicit;
+  const envUrl = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_URL : undefined;
+  if (envUrl) return envUrl;
+  if (typeof window !== 'undefined' && window.location.port !== '5173') {
+    // En production (derrière Traefik ou servi directement par Axum), même origine : zéro CORS
+    return '/api/v1';
+  }
+  return 'http://localhost:8080/api/v1';
+}
+
 export function createTransportClient(apiBaseUrl?: string): TransportClient {
   if (isTauriEnvironment()) {
     const invoke = (window as TauriWindow).__TAURI_INTERNALS__!.invoke;
     return new TauriTransportClient(invoke);
   }
-  const resolvedUrl =
-    apiBaseUrl ??
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ??
-    'http://localhost:8080/api/v1';
-  return new HttpTransportClient(resolvedUrl);
+  return new HttpTransportClient(resolveApiBaseUrl(apiBaseUrl));
 }

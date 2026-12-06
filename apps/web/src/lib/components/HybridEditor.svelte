@@ -1,6 +1,7 @@
 <script lang="ts">
   import { exportAsHtml, exportAsMarkdown, exportAsPdf } from '$lib/editor/export';
   import { htmlToMarkdown, markdownToHtml } from '$lib/editor/markdown';
+  import { resolveApiBaseUrl } from '$lib/transport/client';
 
   export type EditorMode = 'wysiwyg' | 'markdown' | 'split';
 
@@ -33,9 +34,7 @@
 
   let renderedHtml = $derived(markdownToHtml(value));
 
-  const apiBase =
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
-    'http://localhost:8080/api/v1';
+  const apiBase = resolveApiBaseUrl();
 
   function switchMode(nextMode: EditorMode) {
     if (mode === 'wysiwyg' && wysiwygEl) {

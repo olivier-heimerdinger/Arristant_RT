@@ -1,6 +1,7 @@
 .DS_Store
 .env
 infra/.env
+infra/.env.prod
 node_modules/
 target/
 data/

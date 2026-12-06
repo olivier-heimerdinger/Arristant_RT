@@ -82,3 +82,11 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : `list_archived_tickets` et `restore_ticket` (SQLite, PostgreSQL, Axum, Tauri 2).
   - Frontend SvelteKit : Dashboard KPIs + Rapports MD/CSV (`/`), panneau Archives (`/kanban`), + Tâche (`/gantt`), colonnes rétractables (`+layout.svelte`, `/notes`, `/docs`).
   - Documentation : `docs/guide_utilisateur.md` (`v1.0.0`), `docs/03_api/api_contract.md`, `important/done/20261206_Sprint7B_Dashboard_Recette_v1.md`.
+
+### Sprint 8 — Déploiement Production Docker, Traefik (TLS) & Authelia (`feature/sprint-8-traefik-authelia`)
+- **Action** : Packaging tout-en-un (SvelteKit + Rust Axum), authentification Authelia `ForwardAuth` et stack Docker production derrière Traefik.
+- **Livrables** :
+  - Backend Rust : `forward_auth_middleware` (`AUTH_MODE=forward_auth`), `GET /api/v1/auth/me`, `ServeDir` SPA fallback.
+  - Frontend SvelteKit : `resolveApiBaseUrl()` relatif en production (`/api/v1`), affichage de l'identité Authelia dans `+layout.svelte`.
+  - Infra : `infra/Containerfile.prod`, `infra/compose.prod.yml`, `infra/.env.prod.example`.
+  - Documentation : `docs/02_architecture/adr/0005-traefik-authelia-forward-auth.md`, `docs/04_deploiement/production_traefik_authelia.md`, `important/done/20261206_Sprint8_Traefik_Authelia_Prod.md`.

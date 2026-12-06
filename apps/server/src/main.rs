@@ -1,11 +1,12 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, Query, Request, State};
 use axum::http::{header, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch};
-use axum::{Json, Router};
+use axum::{Extension, Json, Router};
 use base64::Engine as _;
 use core_application::ai::{AiAssistantService, AiGenerateInput};
 use core_application::gantt::{CreateDependencyInput, GanttService};
@@ -28,12 +29,23 @@ use infra_ai::{AnthropicAdapter, OllamaAiAdapter, OpenAiAdapter};
 use infra_search::{MeilisearchAdapter, TantivySearchAdapter};
 use infra_storage::LocalFsStorage;
 use infra_stt::{SherpaVoskSttAdapter, WhisperSttAdapter};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tower_http::cors::{Any, CorsLayer};
+use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 use tracing_subscriber::EnvFilter;
 use uuid::Uuid;
+
+#[derive(Debug, Clone, Serialize)]
+struct AuthUser {
+    authenticated: bool,
+    auth_mode: String,
+    username: String,
+    display_name: Option<String>,
+    email: Option<String>,
+    groups: Vec<String>,
+}
 
 #[derive(Clone)]
 struct AppState {
@@ -44,7 +56,73 @@ struct AppState {
     search_service: Arc<SearchService>,
     ai_service: Arc<AiAssistantService>,
     storage: Arc<dyn BlobStorage>,
+    auth_mode: String,
     health: SystemHealth,
+}
+
+fn header_str(req: &Request, name: &str) -> Option<String> {
+    req.headers()
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+async fn forward_auth_middleware(
+    State(state): State<AppState>,
+    mut req: Request,
+    next: Next,
+) -> Response {
+    let path = req.uri().path();
+    let is_api = path.starts_with("/api/v1/");
+    let is_health = path == "/api/v1/health";
+
+    let remote_user = header_str(&req, "remote-user");
+    let remote_name = header_str(&req, "remote-name");
+    let remote_email = header_str(&req, "remote-email");
+    let remote_groups = header_str(&req, "remote-groups")
+        .map(|g| {
+            g.split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
+    if state.auth_mode == "forward_auth" && is_api && !is_health && remote_user.is_none() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Authentification requise (en-tête Remote-User Authelia manquant)." })),
+        )
+            .into_response();
+    }
+
+    let user = if let Some(username) = remote_user {
+        AuthUser {
+            authenticated: true,
+            auth_mode: state.auth_mode.clone(),
+            username,
+            display_name: remote_name,
+            email: remote_email,
+            groups: remote_groups,
+        }
+    } else {
+        AuthUser {
+            authenticated: false,
+            auth_mode: state.auth_mode.clone(),
+            username: "local-rt".to_string(),
+            display_name: Some("Mode Local".to_string()),
+            email: None,
+            groups: Vec::new(),
+        }
+    };
+
+    req.extensions_mut().insert(user);
+    next.run(req).await
+}
+
+async fn get_auth_me(Extension(user): Extension<AuthUser>) -> Json<AuthUser> {
+    Json(user)
 }
 
 struct ApiError(DomainError);
@@ -519,6 +597,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let stt_provider = ai_service.stt_provider_name();
     let ai_provider = ai_service.ai_provider_name();
 
+    let auth_mode = std::env::var("AUTH_MODE")
+        .unwrap_or_else(|_| "none".to_string())
+        .to_lowercase();
+
     let state = AppState {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
@@ -527,6 +609,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         search_service,
         ai_service,
         storage,
+        auth_mode: auth_mode.clone(),
         health: SystemHealth::ok(
             "webservice (axum)",
             repos.engine_name,
@@ -542,8 +625,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .allow_methods(Any)
         .allow_headers(Any);
 
-    let app = Router::new()
+    let mut app = Router::new()
         .route("/api/v1/health", get(get_health))
+        .route("/api/v1/auth/me", get(get_auth_me))
         .route("/api/v1/projects", get(list_projects).post(create_project))
         .route("/api/v1/projects/{id}", delete(delete_project))
         .route("/api/v1/notebooks", get(list_notebooks).post(create_notebook))
@@ -568,9 +652,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/stt/transcribe", axum::routing::post(stt_transcribe))
         .route("/api/v1/attachments", axum::routing::post(upload_attachment))
         .route("/api/v1/attachments/{key}", get(get_attachment))
-        .with_state(state)
-        .layer(cors)
-        .layer(TraceLayer::new_for_http());
+        .layer(middleware::from_fn_with_state(state.clone(), forward_auth_middleware))
+        .with_state(state);
+
+    if let Ok(static_dir) = std::env::var("STATIC_DIR") {
+        if std::path::Path::new(&static_dir).exists() {
+            let index_file = format!("{}/index.html", static_dir.trim_end_matches('/'));
+            tracing::info!("Service du frontend statique depuis {static_dir}");
+            app = app.fallback_service(ServeDir::new(&static_dir).fallback(ServeFile::new(index_file)));
+        }
+    }
+
+    let app = app.layer(cors).layer(TraceLayer::new_for_http());
 
     let port: u16 = std::env::var("PORT")
         .ok()
@@ -578,7 +671,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or(8080);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
 
-    tracing::info!("Assistant R.T. Webservice écoute sur http://{addr}");
+    tracing::info!("Assistant R.T. Webservice écoute sur http://{addr} (AUTH_MODE={auth_mode})");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;
     Ok(())
