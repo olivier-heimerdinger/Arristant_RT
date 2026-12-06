@@ -379,6 +379,7 @@
 
       <HybridEditor
         value={selectedPage.content_md}
+        exportTitle={selectedPage.title}
         onchange={handleContentChange}
         onSaveSnapshot={handleSaveRevision}
         statusText={saveStatus}

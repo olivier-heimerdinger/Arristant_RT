@@ -1,6 +1,7 @@
 /**
- * Convertisseur léger et sûr Markdown <-> HTML pour l'éditeur hybride Assistant R.T.
- * Protège contre l'injection HTML (échappement strict avant transformation Markdown).
+ * Convertisseur sûr Markdown <-> HTML pour l'éditeur hybride Assistant R.T.
+ * Supporte : titres, listes, checklists, code, citations, URLs (Markdown + auto-link),
+ * images (http/https, /api/v1/attachments, data:image/*) et blocs SVG sanitisés.
  */
 
 function escapeHtml(text: string): string {
@@ -11,29 +12,78 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
+export function isSafeImageSrc(src: string): boolean {
+  const s = src.trim();
+  return (
+    /^https?:\/\/[^\s"'<>]+$/i.test(s) ||
+    /^\/api\/v1\/attachments\/[a-zA-Z0-9._-]+$/.test(s) ||
+    /^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(s)
+  );
+}
+
+/**
+ * Sanitise un bloc SVG avant rendu inline (retire scripts, handlers on*, foreignObject, javascript:).
+ */
+export function sanitizeSvg(rawSvg: string): string {
+  return rawSvg
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript:/gi, '')
+    .trim();
+}
+
 function renderInline(line: string): string {
-  let out = escapeHtml(line);
+  // Protéger les images Markdown ![alt](src) avant l'échappement
+  const placeholders: string[] = [];
+  let working = line.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt: string, src: string) => {
+    if (!isSafeImageSrc(src)) return escapeHtml(_m);
+    const idx = placeholders.length;
+    placeholders.push(
+      `<figure class="rt-image-figure"><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" />${alt ? `<figcaption>${escapeHtml(alt)}</figcaption>` : ''}</figure>`
+    );
+    return `%%RT_PH_${idx}%%`;
+  });
+
+  // Protéger les liens Markdown [label](https://...)
+  working = working.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) => {
+    const idx = placeholders.length;
+    placeholders.push(
+      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
+    );
+    return `%%RT_PH_${idx}%%`;
+  });
+
+  // Échapper le reste
+  let out = escapeHtml(working);
+
   // Code inline
   out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
   // Gras
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   // Italique
   out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  // Liens http/https uniquement
-  out = out.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
-  );
+
+  // Auto-link des URLs brutes (http:// ou https://)
+  out = out.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+    const clean = url.replace(/[.,;:!?)]+$/, '');
+    const trailing = url.slice(clean.length);
+    return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>${trailing}`;
+  });
+
+  // Restaurer les placeholders (images et liens Markdown)
+  out = out.replace(/%%RT_PH_(\d+)%%/g, (_m, idxStr: string) => placeholders[Number(idxStr)] ?? '');
   return out;
 }
 
 /**
- * Convertit du Markdown canonique en HTML sûr pour le rendu / mode WYSIWYG.
+ * Convertit du Markdown canonique en HTML sûr pour le rendu / mode WYSIWYG / exports.
  */
 export function markdownToHtml(md: string): string {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const html: string[] = [];
   let inCodeBlock = false;
+  let codeLang = '';
   let codeBuffer: string[] = [];
   let inList = false;
 
@@ -51,10 +101,17 @@ export function markdownToHtml(md: string): string {
       closeList();
       if (!inCodeBlock) {
         inCodeBlock = true;
+        codeLang = line.trim().slice(3).trim().toLowerCase();
         codeBuffer = [];
       } else {
-        html.push(`<pre><code>${escapeHtml(codeBuffer.join('\n'))}</code></pre>`);
+        const blockText = codeBuffer.join('\n');
+        if (codeLang === 'svg' && blockText.toLowerCase().includes('<svg')) {
+          html.push(`<div class="rt-svg-embed">${sanitizeSvg(blockText)}</div>`);
+        } else {
+          html.push(`<pre><code>${escapeHtml(blockText)}</code></pre>`);
+        }
         inCodeBlock = false;
+        codeLang = '';
       }
       continue;
     }
@@ -144,6 +201,9 @@ export function markdownToHtml(md: string): string {
 export function htmlToMarkdown(html: string): string {
   let md = html
     .replace(/\r\n/g, '\n')
+    .replace(/<div[^>]*class="rt-svg-embed"[^>]*>([\s\S]*?)<\/div>/gi, '\n```svg\n$1\n```\n')
+    .replace(/<figure[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"[^>]*alt="([^"]*)"[^>]*\/?>[\s\S]*?<\/figure>/gi, '\n![$2]($1)\n')
+    .replace(/<img[^>]*src="([^"]+)"[^>]*alt="([^"]*)"[^>]*\/?>/gi, '![$2]($1)')
     .replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/gi, '\n```\n$1\n```\n')
     .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n# $1\n')
     .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n## $1\n')

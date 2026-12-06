@@ -249,6 +249,7 @@
         />
         <HybridEditor
           value={selectedPage.content_md}
+          exportTitle={selectedPage.title}
           statusText={statusMsg}
           onchange={(next) => {
             pages = pages.map((p) => (p.id === selectedPage.id ? { ...p, content_md: next } : p));

@@ -114,3 +114,12 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | :--- | :--- | :--- |
 | Générer un brouillon IA (`ticket` \| `doc` \| `summary`) | `POST /api/v1/ai/generate` | `invoke("ai_generate", { input })` |
 | Transcrire un enregistrement audio (Whisper / Vosk) | `POST /api/v1/stt/transcribe` | `invoke("stt_transcribe", { audioBase64, language })` |
+
+---
+
+## 8. Pièces Jointes (Images PNG/JPG/WebP/GIF & SVG)
+
+| Action | Mode Webservice (REST Axum) |
+| :--- | :--- |
+| Uploader une image ou un SVG (`base64`) | `POST /api/v1/attachments` |
+| Télécharger / afficher une pièce jointe | `GET /api/v1/attachments/{key}` |

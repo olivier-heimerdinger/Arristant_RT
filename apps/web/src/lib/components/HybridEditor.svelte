@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { exportAsHtml, exportAsMarkdown, exportAsPdf } from '$lib/editor/export';
   import { htmlToMarkdown, markdownToHtml } from '$lib/editor/markdown';
 
   export type EditorMode = 'wysiwyg' | 'markdown' | 'split';
@@ -8,15 +9,33 @@
     onchange: (nextMarkdown: string) => void;
     onSaveSnapshot?: () => void;
     statusText?: string;
+    exportTitle?: string;
   }
 
-  let { value, onchange, onSaveSnapshot, statusText = '' }: Props = $props();
+  let {
+    value,
+    onchange,
+    onSaveSnapshot,
+    statusText = '',
+    exportTitle = 'Document Assistant R.T.'
+  }: Props = $props();
 
   let mode = $state<EditorMode>('split');
   let wysiwygEl = $state<HTMLDivElement | null>(null);
   let textareaEl = $state<HTMLTextAreaElement | null>(null);
+  let fileInputEl = $state<HTMLInputElement | null>(null);
+
+  // Barre rapide d'insertion d'URL
+  let showLinkBar = $state(false);
+  let linkLabel = $state('');
+  let linkUrl = $state('https://');
+  let mediaNotice = $state('');
 
   let renderedHtml = $derived(markdownToHtml(value));
+
+  const apiBase =
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
+    'http://localhost:8080/api/v1';
 
   function switchMode(nextMode: EditorMode) {
     if (mode === 'wysiwyg' && wysiwygEl) {
@@ -34,16 +53,29 @@
     }
   }
 
-  function insertMarkdownSnippet(prefix: string, suffix = '', placeholder = 'texte') {
-    if (mode === 'wysiwyg') {
-      // Pour les actions structurantes en mode WYSIWYG, on applique sur le Markdown source
-      const next = value.endsWith('\n') || value === '' ? `${value}${prefix}${placeholder}${suffix}` : `${value}\n${prefix}${placeholder}${suffix}`;
-      onchange(next);
+  function insertAtCursor(snippet: string) {
+    if (mode === 'wysiwyg' || !textareaEl) {
+      const sep = value.endsWith('\n') || value === '' ? '' : '\n';
+      onchange(`${value}${sep}${snippet}`);
       return;
     }
 
-    if (!textareaEl) {
-      onchange(`${value}\n${prefix}${placeholder}${suffix}`);
+    const start = textareaEl.selectionStart;
+    const end = textareaEl.selectionEnd;
+    const next = `${value.slice(0, start)}${snippet}${value.slice(end)}`;
+    onchange(next);
+
+    requestAnimationFrame(() => {
+      if (!textareaEl) return;
+      textareaEl.focus();
+      const pos = start + snippet.length;
+      textareaEl.setSelectionRange(pos, pos);
+    });
+  }
+
+  function insertMarkdownSnippet(prefix: string, suffix = '', placeholder = 'texte') {
+    if (mode === 'wysiwyg' || !textareaEl) {
+      insertAtCursor(`${prefix}${placeholder}${suffix}`);
       return;
     }
 
@@ -60,11 +92,96 @@
       textareaEl.setSelectionRange(cursor, cursor);
     });
   }
+
+  function handleInsertLink(e: SubmitEvent) {
+    e.preventDefault();
+    const url = linkUrl.trim();
+    if (!url || !/^https?:\/\//i.test(url)) return;
+    const label = linkLabel.trim() || url;
+    insertAtCursor(`[${label}](${url})`);
+    linkLabel = '';
+    linkUrl = 'https://';
+    showLinkBar = false;
+  }
+
+  async function processImageFile(file: File) {
+    mediaNotice = `Traitement de ${file.name || 'image'}…`;
+
+    // Si c'est un fichier SVG, on l'intègre directement comme bloc ```svg propre et éditable
+    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+      const svgText = await file.text();
+      insertAtCursor(`\n\`\`\`svg\n${svgText.trim()}\n\`\`\`\n`);
+      mediaNotice = `SVG "${file.name}" intégré`;
+      return;
+    }
+
+    // Lecture en DataURL base64
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Lecture image impossible'));
+      reader.readAsDataURL(file);
+    });
+
+    const base64Part = dataUrl.split(',')[1] ?? '';
+    const alt = file.name ? file.name.replace(/\.[^.]+$/, '') : 'Image collée';
+
+    // Tentative d'upload vers le backend Rust (/api/v1/attachments) ; repli DataURL si hors-ligne
+    try {
+      const res = await fetch(`${apiBase}/attachments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: file.name || 'capture.png',
+          mime_type: file.type || 'image/png',
+          data_base64: base64Part
+        })
+      });
+      if (res.ok) {
+        const uploaded = (await res.json()) as { url: string };
+        const origin = apiBase.replace(/\/api\/v1$/, '');
+        insertAtCursor(`\n![${alt}](${origin}${uploaded.url})\n`);
+        mediaNotice = `Image "${alt}" enregistrée sur le serveur`;
+        return;
+      }
+    } catch {
+      // Fallback DataURL en mode local
+    }
+
+    insertAtCursor(`\n![${alt}](${dataUrl})\n`);
+    mediaNotice = `Image "${alt}" intégrée (mode local)`;
+  }
+
+  async function handleFileInput(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const files = input.files;
+    if (!files || files.length === 0) return;
+    for (const file of Array.from(files)) {
+      await processImageFile(file);
+    }
+    input.value = '';
+  }
+
+  async function handlePaste(e: ClipboardEvent) {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) {
+          await processImageFile(file);
+        }
+        return;
+      }
+    }
+  }
 </script>
 
 <div class="rt-editor-wrapper">
   <div class="rt-editor-toolbar">
-    <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+    <div style="display: flex; flex-wrap: wrap; gap: 0.3rem;">
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('# ', '', 'Titre')} title="Titre H1">H1</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('## ', '', 'Sous-titre')} title="Titre H2">H2</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('**', '**', 'gras')} title="Gras"><strong>G</strong></button>
@@ -74,12 +191,40 @@
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('- ', '', 'Élément')} title="Liste à puces">Liste</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('- [ ] ', '', 'Action à faire')} title="Checklist">☑ Tâche</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('> ', '', 'Note importante')} title="Citation">Citation</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (showLinkBar = !showLinkBar)} title="Insérer une URL">🔗 URL</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => fileInputEl?.click()} title="Insérer une image ou un fichier SVG (vous pouvez aussi coller avec ⌘V / Ctrl+V)">🖼️ Image / SVG</button>
+      <button
+        type="button"
+        class="uk-button uk-button-default uk-button-small"
+        onclick={() =>
+          insertAtCursor(
+            '\n```svg\n<svg viewBox="0 0 240 80" width="240" height="80" xmlns="http://www.w3.org/2000/svg">\n  <rect x="4" y="4" width="232" height="72" rx="8" fill="#1e87f0" fill-opacity="0.15" stroke="#1e87f0" stroke-width="2"/>\n  <text x="120" y="45" text-anchor="middle" fill="currentColor" font-size="14">Schéma SVG</text>\n</svg>\n```\n'
+          )}
+        title="Insérer un bloc SVG éditable"
+      >
+        SVG
+      </button>
+      <input
+        bind:this={fileInputEl}
+        type="file"
+        accept="image/*,.svg"
+        multiple
+        style="display: none;"
+        onchange={handleFileInput}
+      />
     </div>
 
-    <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: auto;">
-      {#if statusText}
-        <span style="font-size: 0.8rem; color: var(--rt-muted);">{statusText}</span>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-left: auto;">
+      {#if mediaNotice || statusText}
+        <span style="font-size: 0.78rem; color: var(--rt-muted);">{mediaNotice || statusText}</span>
       {/if}
+
+      <div role="group" aria-label="Exporter le document" style="display: flex; gap: 0.2rem;">
+        <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => exportAsMarkdown(exportTitle, value)} title="Exporter en Markdown (.md)">MD</button>
+        <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => exportAsHtml(exportTitle, value)} title="Exporter en page HTML autonome (.html)">HTML</button>
+        <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => exportAsPdf(exportTitle, value)} title="Exporter / Imprimer en PDF">PDF</button>
+      </div>
+
       {#if onSaveSnapshot}
         <button
           type="button"
@@ -90,7 +235,8 @@
           Révision
         </button>
       {/if}
-      <div role="group" aria-label="Mode d'édition" style="display: flex; gap: 0.25rem;">
+
+      <div role="group" aria-label="Mode d'édition" style="display: flex; gap: 0.2rem;">
         <button
           type="button"
           class="uk-button uk-button-small"
@@ -122,6 +268,15 @@
     </div>
   </div>
 
+  {#if showLinkBar}
+    <form onsubmit={handleInsertLink} class="rt-link-bar">
+      <input class="uk-input uk-form-small" type="text" placeholder="Texte du lien (optionnel)" bind:value={linkLabel} style="max-width: 220px;" />
+      <input class="uk-input uk-form-small" type="url" required placeholder="https://exemple.com" bind:value={linkUrl} style="flex: 1;" />
+      <button type="submit" class="uk-button uk-button-primary uk-button-small">Insérer</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (showLinkBar = false)}>Annuler</button>
+    </form>
+  {/if}
+
   <div class="rt-editor-body" class:rt-editor-split={mode === 'split'}>
     {#if mode === 'markdown' || mode === 'split'}
       <textarea
@@ -129,7 +284,8 @@
         class="rt-markdown-input"
         value={value}
         oninput={(e) => onchange((e.currentTarget as HTMLTextAreaElement).value)}
-        placeholder="Rédigez en Markdown (# Titre, **gras**, - [ ] tâche, ```code```)..."
+        onpaste={handlePaste}
+        placeholder="Rédigez en Markdown (# Titre, **gras**, URLs https://..., collez une image ⌘V / Ctrl+V ou utilisez 🖼️ Image / SVG)..."
         aria-label="Éditeur Markdown"
       ></textarea>
     {/if}
@@ -143,6 +299,7 @@
         aria-multiline="true"
         aria-label="Éditeur WYSIWYG"
         onblur={handleWysiwygBlur}
+        onpaste={handlePaste}
       >
         {@html renderedHtml || '<p>Commencez à rédiger votre note ici…</p>'}
       </div>
@@ -170,10 +327,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     padding: 0.65rem 0.85rem;
     border-bottom: 1px solid var(--rt-border);
     background: var(--rt-surface-alt);
+  }
+
+  .rt-link-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--rt-border);
+    background: var(--rt-bg);
   }
 
   .rt-editor-body {
@@ -231,5 +397,33 @@
   .rt-wysiwyg-surface :global(.rt-checklist) {
     list-style: none;
     padding-left: 0.25rem;
+  }
+
+  .rt-wysiwyg-surface :global(.rt-image-figure) {
+    margin: 0.85rem 0;
+    text-align: center;
+  }
+
+  .rt-wysiwyg-surface :global(.rt-image-figure img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid var(--rt-border);
+  }
+
+  .rt-wysiwyg-surface :global(.rt-image-figure figcaption) {
+    font-size: 0.8rem;
+    color: var(--rt-muted);
+    margin-top: 0.25rem;
+  }
+
+  .rt-wysiwyg-surface :global(.rt-svg-embed) {
+    margin: 0.85rem 0;
+    text-align: center;
+  }
+
+  .rt-wysiwyg-surface :global(.rt-svg-embed svg) {
+    max-width: 100%;
+    height: auto;
   }
 </style>
