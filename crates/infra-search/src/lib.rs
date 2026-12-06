@@ -218,8 +218,18 @@ impl MeilisearchAdapter {
         }
     }
 
-    /// Initialise les attributs filtrables de l'index Meilisearch (appel tolérant aux erreurs au boot).
+    /// Initialise l'index et ses attributs filtrables dans Meilisearch (tolérant aux erreurs au boot).
     pub async fn configure_index(&self) {
+        let create_url = format!("{}/indexes", self.base_url);
+        let _ = self
+            .with_auth(self.http.post(create_url))
+            .json(&json!({
+                "uid": self.index_uid,
+                "primaryKey": "id"
+            }))
+            .send()
+            .await;
+
         let url = format!("{}/indexes/{}/settings", self.base_url, self.index_uid);
         let _ = self
             .with_auth(self.http.patch(url))
@@ -309,6 +319,10 @@ impl SearchEngine for MeilisearchAdapter {
                 provider: "meilisearch".into(),
                 message: e.to_string(),
             })?;
+
+        if res.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(Vec::new());
+        }
 
         if !res.status().is_success() {
             return Err(DomainError::Infrastructure {
