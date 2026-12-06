@@ -12,9 +12,11 @@ use core_application::search::SearchService;
 use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
 };
+use core_application::workspaces::{CreateWorkspaceInput, WorkspaceService};
 use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
 use core_domain::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
+use core_domain::entities::workspace::Workspace;
 use core_domain::ports::search::{SearchHit, SearchQuery};
 use core_domain::ports::stt::TranscriptionResult;
 use infra_ai::OllamaAiAdapter;
@@ -24,6 +26,7 @@ use tauri::State;
 use uuid::Uuid;
 
 struct DesktopState {
+    workspace_service: Arc<WorkspaceService>,
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
@@ -36,6 +39,27 @@ struct DesktopState {
 #[tauri::command]
 fn get_health(state: State<'_, DesktopState>) -> SystemHealth {
     state.health.clone()
+}
+
+#[tauri::command]
+async fn list_workspaces(state: State<'_, DesktopState>) -> Result<Vec<Workspace>, String> {
+    state
+        .workspace_service
+        .ensure_and_list_for_user("local-rt", Some("Mode Desktop"), true)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_workspace(
+    state: State<'_, DesktopState>,
+    input: CreateWorkspaceInput,
+) -> Result<Workspace, String> {
+    state
+        .workspace_service
+        .create_workspace("local-rt", input)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -292,6 +316,7 @@ pub fn run() {
     ));
 
     let state = DesktopState {
+        workspace_service: Arc::new(WorkspaceService::new(repos.workspaces)),
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
@@ -312,6 +337,8 @@ pub fn run() {
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             get_health,
+            list_workspaces,
+            create_workspace,
             list_projects,
             create_project,
             delete_project,

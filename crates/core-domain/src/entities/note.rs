@@ -2,10 +2,18 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::entities::workspace::DEFAULT_WORKSPACE_ID;
+
+fn default_workspace_id() -> Uuid {
+    DEFAULT_WORKSPACE_ID
+}
+
 /// Carnet de notes ou espace documentaire (niveau 1, type OneNote).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Notebook {
     pub id: Uuid,
+    #[serde(default = "default_workspace_id")]
+    pub workspace_id: Uuid,
     pub project_id: Option<Uuid>,
     pub title: String,
     pub icon: Option<String>,

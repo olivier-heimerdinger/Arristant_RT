@@ -259,12 +259,50 @@ export interface AuthUser {
   display_name: string | null;
   email: string | null;
   groups: string[];
+  is_admin?: boolean;
+}
+
+export interface Workspace {
+  id: string;
+  slug: string;
+  name: string;
+  owner_username: string;
+  is_guest: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateWorkspaceInput {
+  name: string;
+  is_guest?: boolean;
+}
+
+const ACTIVE_WORKSPACE_KEY = 'assistant_rt_workspace_id';
+
+export function getActiveWorkspaceId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(ACTIVE_WORKSPACE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveWorkspaceId(id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ACTIVE_WORKSPACE_KEY, id);
+  } catch {
+    // ignore
+  }
 }
 
 export interface TransportClient {
   readonly mode: 'tauri-ipc' | 'http-rest';
   getHealth(): Promise<SystemHealth>;
   getAuthMe(): Promise<AuthUser>;
+  listWorkspaces(): Promise<Workspace[]>;
+  createWorkspace(input: CreateWorkspaceInput): Promise<Workspace>;
   listProjects(): Promise<Project[]>;
   createProject(input: CreateProjectInput): Promise<Project>;
   deleteProject(id: string): Promise<void>;
@@ -325,9 +363,18 @@ export class HttpTransportClient implements TransportClient {
     private readonly fetchImpl: typeof fetch = fetch
   ) {}
 
+  private buildInit(init?: RequestInit): RequestInit | undefined {
+    const wsId = getActiveWorkspaceId();
+    if (!wsId) return init;
+    const headers = new Headers(init?.headers);
+    headers.set('X-Workspace-Id', wsId);
+    return { ...init, headers };
+  }
+
   private async requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     const url = `${this.baseUrl}${path}`;
-    const res = init ? await this.fetchImpl(url, init) : await this.fetchImpl(url);
+    const finalInit = this.buildInit(init);
+    const res = finalInit ? await this.fetchImpl(url, finalInit) : await this.fetchImpl(url);
     if (!res.ok) {
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(payload.error ?? `HTTP ${res.status} sur ${path}`);
@@ -336,7 +383,10 @@ export class HttpTransportClient implements TransportClient {
   }
 
   private async requestVoid(path: string, init?: RequestInit): Promise<void> {
-    const res = await this.fetchImpl(`${this.baseUrl}${path}`, init);
+    const finalInit = this.buildInit(init);
+    const res = finalInit
+      ? await this.fetchImpl(`${this.baseUrl}${path}`, finalInit)
+      : await this.fetchImpl(`${this.baseUrl}${path}`);
     if (!res.ok) throw new Error(`HTTP ${res.status} sur ${path}`);
   }
 
@@ -346,6 +396,18 @@ export class HttpTransportClient implements TransportClient {
 
   getAuthMe(): Promise<AuthUser> {
     return this.requestJson<AuthUser>('/auth/me');
+  }
+
+  listWorkspaces(): Promise<Workspace[]> {
+    return this.requestJson<Workspace[]>('/workspaces');
+  }
+
+  createWorkspace(input: CreateWorkspaceInput): Promise<Workspace> {
+    return this.requestJson<Workspace>('/workspaces', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
   }
 
   listProjects(): Promise<Project[]> {
@@ -545,8 +607,17 @@ export class TauriTransportClient implements TransportClient {
       username: 'desktop-rt',
       display_name: 'Mode Desktop',
       email: null,
-      groups: ['local']
+      groups: ['local'],
+      is_admin: true
     };
+  }
+
+  listWorkspaces(): Promise<Workspace[]> {
+    return this.invoke<Workspace[]>('list_workspaces');
+  }
+
+  createWorkspace(input: CreateWorkspaceInput): Promise<Workspace> {
+    return this.invoke<Workspace>('create_workspace', { input });
   }
 
   listProjects(): Promise<Project[]> {

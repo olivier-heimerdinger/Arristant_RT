@@ -4,13 +4,31 @@ use uuid::Uuid;
 use crate::entities::note::{Notebook, Page, PageRevision, Section};
 use crate::entities::project::Project;
 use crate::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
+use crate::entities::workspace::Workspace;
 use crate::error::DomainResult;
+
+/// Port de persistance des espaces de travail (Principal & Invités).
+#[async_trait]
+pub trait WorkspaceRepository: Send + Sync {
+    async fn list_for_owner(&self, owner_username: &str, include_all: bool) -> DomainResult<Vec<Workspace>>;
+    async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Workspace>>;
+    async fn find_by_slug(&self, slug: &str) -> DomainResult<Option<Workspace>>;
+    async fn create(&self, workspace: &Workspace) -> DomainResult<Workspace>;
+}
 
 /// Port de persistance des projets (implémenté par SQLite et PostgreSQL).
 #[async_trait]
 pub trait ProjectRepository: Send + Sync {
     async fn create(&self, project: &Project) -> DomainResult<Project>;
     async fn list(&self) -> DomainResult<Vec<Project>>;
+    async fn list_by_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Project>> {
+        Ok(self
+            .list()
+            .await?
+            .into_iter()
+            .filter(|p| p.workspace_id == workspace_id)
+            .collect())
+    }
     async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Project>>;
     async fn find_by_key(&self, key: &str) -> DomainResult<Option<Project>>;
     async fn soft_delete(&self, id: Uuid) -> DomainResult<()>;
@@ -22,6 +40,14 @@ pub trait ProjectRepository: Send + Sync {
 pub trait NoteRepository: Send + Sync {
     async fn create_notebook(&self, notebook: &Notebook) -> DomainResult<Notebook>;
     async fn list_notebooks(&self) -> DomainResult<Vec<Notebook>>;
+    async fn list_notebooks_by_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Notebook>> {
+        Ok(self
+            .list_notebooks()
+            .await?
+            .into_iter()
+            .filter(|n| n.workspace_id == workspace_id)
+            .collect())
+    }
     async fn soft_delete_notebook(&self, id: Uuid) -> DomainResult<()>;
 
     async fn create_section(&self, section: &Section) -> DomainResult<Section>;

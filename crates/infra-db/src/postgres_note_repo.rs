@@ -25,6 +25,7 @@ impl PostgresNoteRepository {
     fn map_notebook(row: &sqlx::postgres::PgRow) -> Notebook {
         Notebook {
             id: row.get("id"),
+            workspace_id: row.get("workspace_id"),
             project_id: row.get("project_id"),
             title: row.get("title"),
             icon: row.get("icon"),
@@ -73,10 +74,11 @@ impl PostgresNoteRepository {
 impl NoteRepository for PostgresNoteRepository {
     async fn create_notebook(&self, nb: &Notebook) -> DomainResult<Notebook> {
         sqlx::query(
-            "INSERT INTO notebooks (id, project_id, title, icon, color, position, is_documentation, created_at, updated_at, deleted_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            "INSERT INTO notebooks (id, workspace_id, project_id, title, icon, color, position, is_documentation, created_at, updated_at, deleted_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
         )
         .bind(nb.id)
+        .bind(nb.workspace_id)
         .bind(nb.project_id)
         .bind(&nb.title)
         .bind(&nb.icon)

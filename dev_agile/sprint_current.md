@@ -1,17 +1,9 @@
-# Sprint Actif — Sprint 8 Terminé (Production Traefik + Authelia) → Préparation Sprint 9
+# Sprint Actif — Sprint 9 Terminé (Espaces Invités Multi-Utilisateur — v1.1.0 sur `develop`)
 
-## Objectif du Sprint 8 (Terminé — Poussé sur `develop`)
-Permettre le déploiement souverain d'**Assistant R.T.** sur un serveur Docker derrière **Traefik (TLS)** et **Authelia (`ForwardAuth`)** avec un conteneur applicatif tout-en-un et isolation réseau stricte.
+## Bilan Global (Phases 0 à 9 Terminées)
+- [x] **Phases 0 à 7** : Architecture Hexagonale Duale (Tauri 2 + Axum, SQLite + PostgreSQL, Tantivy + Meilisearch, Whisper + Vosk, Ollama/OpenAI/Anthropic), Notes OneNote, Éditeur Hybride WYSIWYG/Split/Markdown (URLs, Images coller/fichier, SVG, Exports MD/HTML/PDF), Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T. + Rapports de temps, Colonnes rétractables.
+- [x] **Sprint 8** : Packaging Production Docker multi-stage, Traefik TLS (`web`/`websecure`/`myresolver`) & Authelia `ForwardAuth`.
+- [x] **Sprint 9** : Multi-utilisateur & **Espaces Invités isolés** (`workspaces`, provisioning auto par `Remote-User`, contrôle d'accès `X-Workspace-Id`, sélecteur d'espace + création `+ Invité`).
 
-### DONE (Sprint 8)
-- [x] **P8-01** : Service statique SvelteKit depuis `apps/server` (`ServeDir` + fallback `index.html`) et URL API relative `/api/v1` en production (zéro CORS).
-- [x] **P8-02** : Middleware `forward_auth_middleware` dans Axum (`AUTH_MODE=forward_auth`, lecture `Remote-User`/`Remote-Name`/`Remote-Email`/`Remote-Groups`), endpoint `GET /api/v1/auth/me` et affichage utilisateur dans la sidebar.
-- [x] **P8-03** : `infra/Containerfile.prod`, `infra/compose.prod.yml` (labels Traefik + middleware Authelia + réseau `web` + réseau `internal`), `infra/.env.prod.example`.
-- [x] **P8-04** : ADR-0005, `docs/04_deploiement/production_traefik_authelia.md`, `important/done/20261206_Sprint8_Traefik_Authelia_Prod.md`.
-
----
-
-## Prochain Sprint — Sprint 9 : Multi-Utilisateur & Espace Invité Isolé
-- [ ] **P9-01** : Tables `workspaces` / `workspace_members` liées à `Remote-User` (Authelia) + création automatique d'un espace personnel isolé pour chaque nouvel invité connecté.
-- [ ] **P9-02** : Cloisonnement complet (`workspace_id`) sur Projets, Carnets, Pages, Tickets, Gantt et Recherche (Meilisearch / Tantivy).
-- [ ] **P9-03** : Sélecteur d'espace et gestion des invitations / rôles (Admin R.T. vs Invité).
+## Prochaine étape
+- Recette globale sur votre serveur Docker (Traefik + Authelia), puis merge `develop` → `main` et tag **`v1.1.0`** dès votre feu vert !

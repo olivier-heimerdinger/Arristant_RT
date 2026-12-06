@@ -1,7 +1,7 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `1.0.0` (Release complète — Sprints 1 à 7 + Retours Recette)  
-> Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Podman).
+> **Version du document** : `1.1.0` (Release complète — Sprints 1 à 9 : Traefik/Authelia & Espaces Invités)  
+> Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Docker/Podman).
 
 ---
 
@@ -106,6 +106,10 @@ Cliquez sur **Dictée & Assistant IA** (`/ai`) dans la barre latérale gauche :
 3. **Colonnes rétractables (Mode Plein Écran)** :
    - Cliquez sur **`◀`** dans le menu latéral gauche (rouvrable via **`☰ Menu`**) pour masquer le menu principal (préférence mémorisée).
    - Dans **Notes**, utilisez **`◀ Plein écran` / `▶ Carnets`** pour masquer les 2 colonnes de gauche ; dans **Documentation**, utilisez **`◀ Domaines`** et **`Sommaire ▶`**.
+
+### 3.7. Espaces Invités & Multi-Utilisateur (Authelia) *(Disponible — Sprint 9)*
+- **Connexion d'un invité via Authelia** : dès qu'un nouvel utilisateur se connecte avec son compte Authelia, son propre espace isolé (**👤 Espace de \<Nom\>**) est créé automatiquement — ses Projets, Notes, Documentations, Tickets Kanban et plannings Gantt sont totalement séparés des vôtres.
+- **Créer un espace invité ou changer d'espace** : utilisez le sélecteur **Espace actif** en bas de la barre latérale gauche et le bouton **`+ Invité`** pour créer un nouvel espace cloisonné en 1 clic.
 
 ---
 
