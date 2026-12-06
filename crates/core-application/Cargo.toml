@@ -1,0 +1,15 @@
+[package]
+name = "core-application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+core-domain = { path = "../core-domain" }
+serde.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+tokio.workspace = true

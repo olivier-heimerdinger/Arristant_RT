@@ -1,132 +1,104 @@
-# PRD : Secrétaire IA (SaaS)1. 
+# PRD : Assistant R.T. (Poste de Pilotage Responsable Technique)
 
 ## 1. Vision du Projet
 
-**Nom suggéré :** Assistant (ou AI-Assistant)
+**Nom du projet :** Assistant R.T. (dépôt `NoteRust` / `Arristant_RT`)
 
-**Concept :** Une plateforme de gestion administrative centralisée où l'IA agit comme une secrétaire proactive : elle synchronise le calendrier, génère des factures, résume les échanges et gère la distribution de documents par groupes de clients, gère le résumé des réunions et les factures. Elle peut gérer la confection de document en format WYSIWYG pour faire soit des présentation en texte, soit des présentations en PDF. Et puis aussi des documents de type Publisher.
+**Concept :** Offrir à un **Responsable Technique** un poste de travail unique, rapide, souverain et hautement structuré combinant :
+- La souplesse d'un **système de notes hiérarchique** (type Microsoft OneNote) ;
+- La rigueur d'un outil de **ticketing et Kanban** ;
+- La visibilité d'un outil de **planification projet** (type Microsoft Project / Gantt) ;
+- La puissance d'une **base documentaire avec recherche instantanée** (type Meilisearch) ;
+- La rapidité de la **dictée vocale** et de la **génération assistée par IA** (documentation et tickets).
 
-## 2. Fonctionnalités Clés (MVP)
+**Exigence structurante (Dual Deployment) :** Le logiciel doit fonctionner aussi bien en **exécutable Desktop natif** (usage quotidien local, hors-ligne, zéro latence) qu'en **Webservice auto-hébergé via Podman** (accès depuis n'importe quel navigateur lorsque la machine principale n'est pas disponible), à partir d'un **cœur métier Rust unique**.
 
-2.1. Intelligence Artificielle & Automatisation
+---
 
-* AI Meeting Summary : Transformation des notes de rendez-vous en comptes-rendus structurés (Actions, Décisions, Points bloquants).
+## 2. Fonctionnalités Clés
 
-* Proactive Feedback : Génération automatique de brouillons d'emails de suivi ou de formulaires de feedback après un événement calendrier.
+### 2.1. Système de Notes Hiérarchique (type OneNote)
+- Organisation à 3+ niveaux : **Carnets (Notebooks)** → **Sections** (avec couleurs/icônes) → **Pages & Sous-pages**.
+- Sauvegarde automatique temps réel, tags, liens internes bidirectionnels (`[[Nom de page]]`), gestion de pièces jointes (images, PDF, fichiers techniques).
+- Historique de révisions léger pour éviter toute perte de contenu.
 
-* Document Intelligence : Extraction automatique de données (montants, noms, dates) pour pré-remplir les factures.
+### 2.2. Éditeur Hybride WYSIWYG ↔ Markdown
+- Composant d'édition unique réutilisé partout (Notes, Tickets, Documentation).
+- **Bascule instantanée** entre mode **WYSIWYG** (mise en forme riche, barres d'outils, raccourcis `/`) et mode **Markdown brut** sans perte de formatage.
+- Support natif : titres, tableaux, checklists, blocs de code avec coloration syntaxique, diagrammes Mermaid, callouts (info/warning/danger).
 
-2.2. Gestion des Rendez-vous & Calendrier
+### 2.3. Ticketing Rapide & Vue Kanban
+- Création ultra-rapide de tickets (raccourci clavier, templates : *Bug, Feature, Support, Dette Technique, Infra*).
+- Attributs complets : statut, priorité, projet, assigné, tags, estimation, temps passé, échéance, liens vers des notes/documentations.
+- **Vue Kanban** : colonnes personnalisables, drag & drop fluide, limites WIP, filtres multi-critères.
+- Transformation en 1 clic d'une note ou d'une sélection de texte en ticket.
 
-* Sync Bidirectionnelle : Intégration via API (Google Calendar / Outlook) pour lister les sessions.
+### 2.4. Vue Planification (type MS Project / Gantt)
+- Diagramme de **Gantt interactif** alimenté directement par les projets et tickets (pas de double saisie).
+- Échelles temporelles (jour, semaine, mois, trimestre), redimensionnement par glisser-déposer.
+- Gestion des **jalons (milestones)**, **dépendances** entre tâches (*Fin→Début, Début→Début, Fin→Fin*) et pourcentage d'avancement.
+- Calcul automatique du **chemin critique** et alerte visuelle en cas de conflit de dates.
 
-* Dashboard de Suivi : Vue "Timeline" des rendez-vous nécessitant une action (ex: "Facture non générée", "Résumé manquant").
+### 2.5. Base Documentaire & Moteur de Recherche Full-Text
+- Espace **Documentation** structuré par produit/domaine technique, avec table des matières automatique et export Markdown/PDF.
+- **Recherche globale instantanée (`Cmd+K`)** couvrant Notes, Documentation et Tickets, avec tolérance aux fautes de frappe, filtres par facettes (type, projet, tag, date) et surlignage des extraits.
+- **Double moteur via Port `SearchEngine`** :
+  - **Tantivy** (moteur full-text Rust embarqué) pour le mode Desktop autonome ;
+  - **Meilisearch** (conteneur Podman) pour le mode Webservice (et connectable optionnellement depuis le Desktop).
 
-2.3. Facturation & Documents
+### 2.6. Dictée Vocale Auto-hébergée (STT)
+- Capture audio directe depuis l'interface (note, ticket ou documentation) avec indicateur visuel d'enregistrement.
+- **Double moteur auto-hébergé via Port `SpeechToText`** :
+  - **Whisper** (`whisper-rs` / `whisper.cpp` en local ou `faster-whisper` en conteneur Podman) ;
+  - **Concurrent auto-hébergé** : **Vosk** ou **Sherpa-ONNX** (ultra-léger, faible empreinte CPU/RAM, support français natif).
 
-* Factures Express : Génération de PDF (via jsPDF ou Svelte-PDF) basée sur la durée et le tarif client.
+### 2.7. Assistant IA (Documentation & Ticketing)
+- **Connecteur multi-fournisseurs** : **Ollama** (local / Privacy First), **OpenAI**, **Anthropic** (clés stockées hors dépôt via variables d'environnement ou trousseau système).
+- Cas d'usage intégrés :
+  - **Dictée / Notes brutes → Ticket structuré** (titre, contexte, étapes, critères d'acceptation, priorité suggérée) ;
+  - **Notes techniques → Documentation / Tutoriel** formaté et prêt à publier ;
+  - **Synthèse de projet / compte-rendu** et aide au diagnostic technique.
+- **Validation humaine systématique** : aperçu / diff proposé avant toute création ou modification.
 
-* Système de Groupes : Création d'espaces partagés. Un document déposé dans un groupe est accessible à tous les membres (clients) de ce groupe.
+### 2.8. Tableau de Bord & Rapports R.T.
+- Vue consolidée du quotidien : tickets critiques, jalons imminents, tâches en retard, notes récentes.
+- Rapports automatiques des temps de développement et de support (export Markdown, CSV, PDF).
 
-* Envoi Multicanal : Bouton d'envoi direct vers le client par email via l'interface.
+---
 
-2.4. Édition & Création de Documents
+## 3. Architecture Technique (Clean Architecture / Hexagonale)
 
-* Éditeur WYSIWYG : Interface avancée de création et d'édition de documents (présentations, rapports type Publisher, texte enrichi).
-* Export Multi-formats : Conversion directe des documents édités au format PDF ou texte.
+Le cœur métier est écrit en **Rust** et totalement découplé de l'interface, de la base de données et des services externes via des **Traits (Ports)**.
 
-## 3. Modèle de Données
+- **Frontend unique (`apps/web`)** : **SvelteKit** (TypeScript strict), **UIkit**, **Modern Normalize**. Une couche d'abstraction client (`TransportAdapter`) dialogue soit via **Tauri IPC** (Desktop), soit via **HTTP/REST + WebSocket** (Webservice).
+- **Cœur Rust (`crates/core-domain`, `crates/core-application`)** : Entités métier unifiées, règles de gestion, calcul Gantt/chemin critique, cas d'usage.
+- **Adaptateurs d'infrastructure (`crates/infra-*`)** :
+  - `infra-db` : **SQLite** (Desktop) et **PostgreSQL** (Webservice) via `sqlx` ;
+  - `infra-search` : **Tantivy** (Desktop) et **Meilisearch** (Webservice) ;
+  - `infra-storage` : Système de fichiers local et **RustFS** (S3) ;
+  - `infra-stt` : **Whisper** et **Vosk / Sherpa-ONNX** ;
+  - `infra-ai` : **Ollama**, **OpenAI**, **Anthropic**.
+- **Points d'entrée (`apps/`)** :
+  - `apps/desktop` : Exécutable natif **Tauri 2** ;
+  - `apps/server` : Serveur Web **Axum** + distribution Podman (`infra/compose.yml`).
 
+> Voir les décisions détaillées dans `docs/02_architecture/adr/` et le modèle de données dans `docs/02_architecture/data_model.md`.
 
-| Collection|Champs|Description|
-|---|---|---|
-|Profiles|"userId, name, hourlyRate, companyInfo"|Profil du secrétaire (l'utilisateur).|
-|Clients|"name, email, groupId, billingAddress"|Base de données des clients.|
-|Appointments|"calendarId, title, start, end, notes, status"|Sync depuis le calendrier + notes IA.|
-|Invoices|"clientId, amount, status, pdfUrl, dueDate"|Suivi de la facturation.|
-|Groups|"groupName, description, members (Array)"|Logique de partage de documents.|
-|Documents|"fileId, groupId, type (invoice/summary), ownerId"|Métadonnées des fichiers stockés.|
+---
 
-## 4. Architecture Technique
+## 4. Gouvernance, Documentation & Qualité
 
-(Choix Auto-hébergé)
+- **Boucle Utilisateur (« Grand Testeur ») ↔ IA** :
+  - Demandes déposées dans `important/todo/` et questions dans `important/questions/` ;
+  - Rapports détaillés de réalisation et procédures de recette déposés dans `important/done/`.
+- **Documentation continue obligatoire** : mise à jour à chaque incrément de `docs/guide_utilisateur.md`, `docs/02_architecture/`, `docs/03_api/`, `docs/04_deploiement/`, `docs/01_gestion_projet/historique.md` et `dev_agile/`.
+- **Tests systématiques** : `cargo test` (domaine + SQLite/Postgres), `vitest` (frontend), `playwright` (E2E).
+- **Git Flow** : branches `feature/*` / `bugfix/*` depuis `develop`, Conventional Commits, merge vers `main` uniquement pour les releases.
 
-**Frontend :** 
-- Sveltekit, 
-- Modern CSS reset. https://github.com/sindresorhus/modern-normalize
-- UIkit: https://github.com/uikit/uikit
+---
 
-**Backend & DB :** Appwrite (Auto-hébergé via Docker) - choisi pour sa simplicité de gestion des groupes et du stockage.
+## 5. Évolutions Post-MVP
 
-**Stockage de Fichiers (S3-like) :** Utilisation d'une solution compatible S3 (ex: MinIO) auto-hébergée pour la gestion robuste, scalable et versionnée des documents partagés. L'interface comprendra un tableau de bord d'administration du stockage (gestion des buckets, quotas, politiques de rétention).
-
-**Infrastructure & Déploiement :** Stack Docker complète comprenant Appwrite (ou le backend métier), MinIO (S3), et le conteneur du Frontend SvelteKit, orchestrée via `docker-compose`.
-
-**IA :** OpenAI API (GPT-4o) ou Anthropic ou AI locale (Ollama, LM Studio).
-
-## 5. Parcours Utilisateur (User Flows)
-
-### 5.A. Parcours Secrétaire (Utilisateur Principal)
-
-1. **Dashboard** : L'utilisateur voit son prochain rendez-vous.
-2. **Séance terminée** : L'utilisateur saisit quelques notes rapides ou importe une transcription.
-3. **Traitement IA** : Un clic sur "Générer Suite" crée le résumé, la facture PDF, et une proposition de feedback.
-4. **Validation et Partage** : L'utilisateur approuve la génération et le document est "poussé" dans le **Groupe Client** dédié.
-
-### 5.B. Parcours Client
-
-1. **Invitation & Connexion** : Le client reçoit un email l'invitant à accéder à son espace sécurisé (via lien magique ou mot de passe).
-2. **Espace Personnel (Dashboard Client)** : Vue simplifiée listant l'historique de ses rendez-vous, ses factures (avec statut de paiement) et ses comptes-rendus.
-3. **Interaction** : Le client peut télécharger les PDF, payer une facture (si module de paiement intégré), ou déposer un document dans son groupe partagé.
-
-### 5.C. Parcours Super Administrateur
-
-1. **Connexion Back-Office** : Accès à un panneau d'administration global (peut être distinct du Dashboard Secrétaire).
-2. **Gestion des Comptes** : Création, suspension ou modification des comptes "Secrétaires/Entreprises" (si le SaaS est multi-tenant).
-3. **Supervision Technique & Stockage** : Suivi des métriques d'utilisation (API IA, quotas de stockage S3), gestion globale de l'espace MinIO et des backups.
-4. **Configuration Globale** : Paramétrage des intégrations clés (clés API OpenAI, configuration SMTP, paramètres Appwrite).
-
-## 6. Structure et Organisation du Projet
-
-Pour assurer un développement itératif (Agile) et maintenir une documentation claire, le dépôt sera structuré de la manière suivante :
-
-```text
-/
-├── docs/                 # Documentation documentaire (conception, archi)
-│   ├── 01_gestion_projet/ # PRD, Roadmap, User Stories, CR de sprints, github_workflow.md
-│   ├── 02_architecture/   # Modèles de données, Schémas (MCD, UML)
-│   ├── 03_api/            # Collection Postman, specs OpenAPI/Swagger
-│   └── 04_deploiement/    # Procédures Docker, CI/CD, backup MinIO
-├── dev_agile/            # Fichiers de suivi pour l'IA et les sprints
-│   ├── backlog.md         # Liste priorisée des fonctionnalités à développer
-│   ├── sprint_current.md  # Suivi du sprint actif (TODO, IN PROGRESS, DONE)
-│   └── conventions.md     # Règles de code (SvelteKit, nommage Appwrite, etc.)
-├── src/                  # Code source de l'application SvelteKit
-│   ├── app.html
-│   ├── lib/
-│   │   ├── components/       # Composants UI (Boutons, Modales, Éditeur WYSIWYG)
-│   │   ├── server/           # Logique backend/API (Appwrite SDK, Appels IA)
-│   │   ├── stores/           # Gestion d'état Svelte (Auth, Calendrier, UI)
-│   │   └── utils/            # Fonctions utilitaires (Dates, parsing, génération PDF)
-│   └── routes/
-│       ├── +layout.svelte    # Shell d'application (Sidebar, Header)
-│       ├── +page.svelte      # Page de connexion / Landing
-│       ├── dashboard/        # Vue principale (Timeline des rendez-vous et actions)
-│       ├── clients/          # Gestion des clients et des groupes
-│       ├── documents/        # Éditeur WYSIWYG et liste des documents/présentations
-│       └── invoices/         # Interface de facturation
-├── static/               # Assets statiques (images, polices, css global)
-└── docker-compose.yml    # Stack d'infrastructure (Appwrite, MinIO)
-```
-
-## 7. Sécurité & Confidentialité
-
-* **Authentification & RBAC :** Gestion stricte des rôles via Appwrite. Un client n'accède qu'aux documents de son propre groupe. Voir la définition détaillée dans [roles.md](file:///Users/olhei/Dev/Assistant/docs/02_architecture/roles.md).
-* **Confidentialité IA :** Possibilité d'utiliser des modèles locaux (ex. Ollama) pour garantir que les données sensibles ne quittent pas l'infrastructure (mode "Privacy First"), ou anonymisation préalable avant envoi vers OpenAI/Anthropic.
-
-## 8. Évolutions Futures (Post-MVP)
-
-* **Relances Automatiques :** Suivi intelligent des factures impayées avec génération d'emails de relance.
-* **Portail Client Interactif :** Espace où les clients peuvent commenter les documents ou suggérer des modifications.
-* **Intégration Multi-plateformes :** Notifications SMS / WhatsApp pour l'envoi de documents urgents.
-* **Serveur MCP (Model Context Protocol) :** Intégration d'un serveur MCP permettant à d'autres clients IA (ex: Claude Desktop) d'interagir directement avec l'écosystème pour créer des événements, consulter des factures ou récupérer des métadonnées de clients.
+- **Synchronisation bidirectionnelle Desktop ↔ Webservice** (résolution de conflits sur SQLite ↔ PostgreSQL).
+- **Serveur MCP (Model Context Protocol)** permettant à des agents IA externes d'interroger la documentation ou créer des tickets.
+- **Connecteurs externes** (import/sync GitHub Issues, GitLab, Jira, calendrier CalDAV).

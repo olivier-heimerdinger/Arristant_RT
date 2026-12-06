@@ -1,0 +1,27 @@
+[package]
+name = "assistant-rt-desktop"
+version = "0.1.0"
+description = "Exécutable Desktop Tauri 2 pour Assistant R.T."
+authors = ["Olivier Heimerdinger"]
+edition = "2021"
+
+[lib]
+name = "assistant_rt_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+core-application = { path = "../../../crates/core-application" }
+core-domain = { path = "../../../crates/core-domain" }
+base64 = "0.22"
+infra-ai = { path = "../../../crates/infra-ai" }
+infra-db = { path = "../../../crates/infra-db" }
+infra-search = { path = "../../../crates/infra-search" }
+infra-stt = { path = "../../../crates/infra-stt" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tauri = { version = "2", features = [] }
+tokio = { version = "1.43", features = ["rt-multi-thread"] }
+uuid = { version = "1.12", features = ["serde"] }

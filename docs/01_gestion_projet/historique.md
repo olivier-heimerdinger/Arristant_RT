@@ -11,3 +11,90 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
     - `important/todo/20260225_Refactoring.md` -> Intégré dans `dev_agile/backlog.md`
 - **Action** : Adoption du Git Flow officiel.
 - **Détails** : Création de la branche `develop`. Toutes les futures modifications passeront par des branches `feature/` ou `bugfix/` avant d'être mergées dans `develop`, puis `main`.
+
+## 2026-12-05
+
+### Phase 0 — Cadrage, Nettoyage & Fondations Documentaires (`feature/phase-0-cadrage`)
+- **Action** : Réalignement complet du dépôt sur **Assistant R.T.** (poste de pilotage Responsable Technique) avec architecture hexagonale duale (Desktop Tauri 2 + Webservice Axum/Podman, SQLite + PostgreSQL, Tantivy + Meilisearch, Whisper + Sherpa-ONNX/Vosk, Ollama/OpenAI/Anthropic).
+- **Livrables** :
+  - Mise à jour de `README.md`, `dev_agile/PRD.md`, `docs/01_gestion_projet/ai_system_prompt.md`.
+  - Création des ADR `0001` à `0004` (`docs/02_architecture/adr/`) et du modèle de données unifié (`docs/02_architecture/data_model.md`).
+  - Initialisation de `dev_agile/user_stories.md`, `dev_agile/backlog.md`, `dev_agile/sprint_current.md` et `docs/guide_utilisateur.md`.
+  - Création du rapport de livraison `important/done/20261205_Phase0_Cadrage_Architecture.md`.
+
+### Sprint 1 — Socle Technique & Infrastructure (`feature/sprint-1-socle`)
+- **Action** : Création complète du workspace Rust hexagonal (`crates/`), des deux runtimes (`apps/server` Axum + `apps/desktop` Tauri 2), du frontend SvelteKit + UIkit (`apps/web`), des migrations SQLite & PostgreSQL et de la stack Podman (`infra/`).
+- **Livrables** :
+  - `Cargo.toml`, `crates/core-domain/`, `crates/core-application/`, `crates/infra-{db,search,storage,stt,ai}/`.
+  - `apps/server/`, `apps/desktop/src-tauri/`, `apps/web/`.
+  - `infra/compose.yml`, `infra/Containerfile.server`, `infra/.env.example`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/04_deploiement/podman_setup.md`, mise à jour `docs/guide_utilisateur.md` (v0.2.0).
+  - Rapport : `important/done/20261205_Sprint1_Socle_Technique.md`.
+
+### Sprint 2 — Système de Notes (type OneNote) & Éditeur Hybride (`feature/sprint-2-notes-editor`)
+- **Action** : Implémentation de bout en bout des Carnets, Sections colorées, Pages/Sous-pages, Révisions et de l'éditeur hybride WYSIWYG / Split / Markdown.
+- **Livrables** :
+  - Backend Rust : `NoteRepository`, `NoteService`, `SqliteNoteRepository`, `PostgresNoteRepository`, routes REST Axum et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `markdown.ts` (+ tests Vitest), `HybridEditor.svelte`, `NotesRepositoryFacade` (dual Rust/LocalStorage), vue `/notes` 3 colonnes.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.3.0), `important/done/20261205_Sprint2_Notes_Editeur_Hybride.md`.
+
+## 2026-12-06
+
+### Sprint 3 — Ticketing Rapide, Vue Kanban & Temps passés (`feature/sprint-3-ticketing-kanban`)
+- **Action** : Implémentation de bout en bout du Ticketing (numérotation `{KEY}-N`, templates, éditeur hybride), de la vue Kanban interactive (drag & drop, WIP, filtres), du suivi des temps passés et de la conversion Note → Ticket.
+- **Livrables** :
+  - Backend Rust : `TicketRepository`, `TicketService`, `SqliteTicketRepository`, `PostgresTicketRepository`, routes Axum et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `TicketsRepositoryFacade`, `templates.ts`, vue `/kanban`, bouton `→ Ticket Kanban` dans `/notes`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.4.0), `important/done/20261206_Sprint3_Ticketing_Kanban.md`.
+
+### Sprint 4 — Base Documentaire & Recherche Full-Text (`feature/sprint-4-docs-search`)
+- **Action** : Implémentation de la recherche full-text duale (Meilisearch HTTP + moteur embarqué Rust), indexation temps réel, palette globale `Cmd+K` et espace Documentation `/docs`.
+- **Livrables** :
+  - Backend Rust : `MeilisearchAdapter`, `TantivySearchAdapter`, `SearchService`, routes `/api/v1/search` & `/api/v1/search/reindex`, commandes IPC Tauri 2.
+  - Frontend SvelteKit : `CommandSearch.svelte` (`⌘K` / `Ctrl+K`), vue `/docs` (sommaire automatique, export `.md`, réindexation).
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.5.0), `important/done/20261206_Sprint4_Documentation_Recherche.md`.
+
+### Sprint 5 — Planification Projet MS Project / Gantt (`feature/sprint-5-gantt`)
+- **Action** : Implémentation du moteur Gantt/CPM (dépendances FS/SS/FF/SF, détection de cycles, chemin critique, conflits) et de la vue interactive `/gantt` synchronisée avec les tickets Kanban.
+- **Livrables** :
+  - Backend Rust : `GanttService` (`gantt.rs`), persistance `task_dependencies` SQLite/PostgreSQL, routes `/api/v1/gantt` et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `cpm.ts` (+ tests Vitest `cpm.test.ts`), `GanttRepositoryFacade`, vue `/gantt`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.6.0), `important/done/20261206_Sprint5_Planification_Gantt.md`.
+
+### Sprint 6 — Dictée Vocale Auto-hébergée & Assistant IA (`feature/sprint-6-voice-ai`)
+- **Action** : Implémentation des connecteurs IA (Ollama, OpenAI, Anthropic), STT auto-hébergés (Whisper/Speaches, Vosk/Sherpa-ONNX) et de l'atelier `/ai` avec validation humaine et publication 1-clic.
+- **Livrables** :
+  - Backend Rust : `infra-ai`, `infra-stt`, `AiAssistantService`, routes `/api/v1/ai/generate` & `/api/v1/stt/transcribe`, commandes IPC Tauri 2.
+  - Frontend SvelteKit : `drafts.ts` (+ tests Vitest `drafts.test.ts`), vue `/ai` (dictée live + audio serveur + prévisualisation `HybridEditor` + publication Kanban/Docs/Notes).
+  - Infrastructure : variables `OLLAMA_*`, `WHISPER_*`, `VOSK_*` dans `infra/compose.yml` et `infra/.env.example`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.7.0), `important/done/20261206_Sprint6_Dictee_Assistant_IA.md`.
+
+### Sprint 7A — Médias Riches (URLs, Images, SVG) & Exports MD / HTML / PDF (`feature/sprint-7-rich-media-exports`)
+- **Action** : Prise en charge prioritaire des besoins urgents sur l'éditeur hybride et le stockage de pièces jointes.
+- **Livrables** :
+  - Backend Rust : `POST /api/v1/attachments` et `GET /api/v1/attachments/{key}` via `BlobStorage` (`infra-storage`).
+  - Frontend SvelteKit : auto-link URLs + bouton `🔗 URL`, images par copier-coller (`⌘V`/`Ctrl+V`) et sélecteur de fichier, blocs ` ```svg ` sanitisés (`markdown.ts`), module `export.ts` (`MD`, `HTML` autonome, `PDF`) + tests Vitest.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.8.0), `important/done/20261206_Sprint7A_URLs_Images_SVG_Exports.md`.
+
+### Sprint 7B — Dashboard R.T., Rapports de Temps, Retours Recette & Colonnes Rétractables (`feature/sprint-7b-dashboard-recette`)
+- **Action** : Finalisation de la v1.0.0 sur `develop` avec le Dashboard consolidé, les rapports de temps MD/CSV, les archives Kanban (`REC-01`), l'ajout direct de tâches dans le Gantt (`REC-03`) et les colonnes de gauche rétractables (`REC-04`).
+- **Livrables** :
+  - Backend Rust : `list_archived_tickets` et `restore_ticket` (SQLite, PostgreSQL, Axum, Tauri 2).
+  - Frontend SvelteKit : Dashboard KPIs + Rapports MD/CSV (`/`), panneau Archives (`/kanban`), + Tâche (`/gantt`), colonnes rétractables (`+layout.svelte`, `/notes`, `/docs`).
+  - Documentation : `docs/guide_utilisateur.md` (`v1.0.0`), `docs/03_api/api_contract.md`, `important/done/20261206_Sprint7B_Dashboard_Recette_v1.md`.
+
+### Sprint 8 — Déploiement Production Docker, Traefik (TLS) & Authelia (`feature/sprint-8-traefik-authelia`)
+- **Action** : Packaging tout-en-un (SvelteKit + Rust Axum), authentification Authelia `ForwardAuth` et stack Docker production derrière Traefik.
+- **Livrables** :
+  - Backend Rust : `forward_auth_middleware` (`AUTH_MODE=forward_auth`), `GET /api/v1/auth/me`, `ServeDir` SPA fallback.
+  - Frontend SvelteKit : `resolveApiBaseUrl()` relatif en production (`/api/v1`), affichage de l'identité Authelia dans `+layout.svelte`.
+  - Infra : `infra/Containerfile.prod`, `infra/compose.prod.yml`, `infra/.env.prod.example`.
+  - Documentation : `docs/02_architecture/adr/0005-traefik-authelia-forward-auth.md`, `docs/04_deploiement/production_traefik_authelia.md`, `important/done/20261206_Sprint8_Traefik_Authelia_Prod.md`.
+
+### Sprint 9 — Multi-Utilisateur & Espaces Invités Isolés (`feature/sprint-9-guest-workspaces`)
+- **Action** : Isolation multi-espaces (`workspaces`) avec provisioning automatique par `Remote-User` Authelia et sélecteur d'espace invité en 1 clic.
+- **Livrables** :
+  - Migrations SQL : `202612060002_workspaces.sql` (SQLite & PostgreSQL, rétro-compatible avec les données existantes).
+  - Backend Rust : entité `Workspace`, `WorkspaceRepository`, `WorkspaceService`, `X-Workspace-Id` vérifié sur Axum, endpoints `GET/POST /api/v1/workspaces` et commandes IPC Tauri 2.
+  - Frontend SvelteKit : en-tête automatique `X-Workspace-Id` dans `client.ts`, sélecteur d'espace actif et création `+ Invité` dans `+layout.svelte`.
+  - Documentation : `docs/02_architecture/adr/0006-multi-workspace-guest-isolation.md`, `docs/guide_utilisateur.md` (`v1.1.0`), `important/done/20261206_Sprint9_Espaces_Invites.md`.
