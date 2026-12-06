@@ -177,6 +177,35 @@ export class TicketsRepositoryFacade {
     return loadLocal().tickets.filter((t) => t.project_id === projectId && !t.deleted_at);
   }
 
+  async listArchivedTickets(projectId: string): Promise<Ticket[]> {
+    if (this.backendMode === 'rust-backend') {
+      try {
+        return await this.client.listArchivedTickets(projectId);
+      } catch {
+        this.backendMode = 'browser-local';
+      }
+    }
+    return loadLocal().tickets.filter((t) => t.project_id === projectId && Boolean(t.deleted_at));
+  }
+
+  async restoreTicket(id: string): Promise<void> {
+    if (this.backendMode === 'rust-backend') {
+      try {
+        await this.client.restoreTicket(id);
+        return;
+      } catch {
+        this.backendMode = 'browser-local';
+      }
+    }
+    const db = loadLocal();
+    const item = db.tickets.find((t) => t.id === id);
+    if (item) {
+      item.deleted_at = null;
+      item.updated_at = nowIso();
+    }
+    saveLocal(db);
+  }
+
   async createTicket(input: CreateTicketInput): Promise<Ticket> {
     if (this.backendMode === 'rust-backend') {
       try {

@@ -19,6 +19,8 @@
   let selectedProjectId = $state<string | null>(null);
   let columns = $state<KanbanColumn[]>([]);
   let tickets = $state<Ticket[]>([]);
+  let archivedTickets = $state<Ticket[]>([]);
+  let showArchived = $state(false);
   let backendMode = $state<'rust-backend' | 'browser-local'>('rust-backend');
 
   // Filtres
@@ -82,12 +84,14 @@
   async function selectProject(projectId: string) {
     selectedProjectId = projectId;
     activeTicketId = null;
-    const [cols, items] = await Promise.all([
+    const [cols, items, archived] = await Promise.all([
       store.listColumns(projectId),
-      store.listTickets(projectId)
+      store.listTickets(projectId),
+      store.listArchivedTickets(projectId)
     ]);
     columns = cols;
     tickets = items;
+    archivedTickets = archived;
     newColumnId = cols[0]?.id ?? null;
   }
 
@@ -148,9 +152,17 @@
 
   async function handleArchiveActive() {
     if (!activeTicket) return;
+    const archived = { ...activeTicket, deleted_at: new Date().toISOString() };
     await store.deleteTicket(activeTicket.id);
     tickets = tickets.filter((t) => t.id !== activeTicket.id);
+    archivedTickets = [archived, ...archivedTickets];
     activeTicketId = null;
+  }
+
+  async function handleRestoreTicket(ticket: Ticket) {
+    await store.restoreTicket(ticket.id);
+    archivedTickets = archivedTickets.filter((t) => t.id !== ticket.id);
+    tickets = [{ ...ticket, deleted_at: null }, ...tickets];
   }
 
   async function handleLogTime(e: SubmitEvent) {
@@ -218,6 +230,15 @@
           {/each}
         </select>
       {/if}
+
+      <button
+        type="button"
+        class="uk-button uk-button-default uk-button-small"
+        disabled={!selectedProjectId}
+        onclick={() => (showArchived = !showArchived)}
+      >
+        Archives ({archivedTickets.length})
+      </button>
 
       <button
         type="button"
@@ -332,6 +353,40 @@
           </button>
         </div>
       </form>
+    {/if}
+
+    <!-- Panneau des tickets archivés (REC-01) -->
+    {#if showArchived}
+      <div class="rt-card" style="display: flex; flex-direction: column; gap: 0.65rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="margin: 0; font-size: 1rem;">Tickets archivés ({archivedTickets.length})</h2>
+          <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (showArchived = false)}>
+            Fermer
+          </button>
+        </div>
+        {#if archivedTickets.length === 0}
+          <p style="margin: 0; font-size: 0.88rem; color: var(--rt-muted);">Aucun ticket archivé dans ce projet.</p>
+        {:else}
+          <ul class="uk-list uk-list-divider" style="margin: 0; font-size: 0.9rem;">
+            {#each archivedTickets as arch (arch.id)}
+              <li style="display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;">
+                <div>
+                  <code>{arch.code}</code>
+                  <span class="rt-badge-soon" style="margin: 0 0.4rem;">Archivé</span>
+                  <strong>{arch.title}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="uk-button uk-button-primary uk-button-small"
+                  onclick={() => handleRestoreTicket(arch)}
+                >
+                  Restaurer
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
     {/if}
 
     <!-- Tableau Kanban -->

@@ -182,6 +182,17 @@ impl TicketRepository for PostgresTicketRepository {
         Ok(rows.iter().map(Self::map_ticket).collect())
     }
 
+    async fn list_archived_tickets(&self, project_id: Uuid) -> DomainResult<Vec<Ticket>> {
+        let rows = sqlx::query(
+            "SELECT * FROM tickets WHERE project_id = $1 AND deleted_at IS NOT NULL ORDER BY deleted_at DESC",
+        )
+        .bind(project_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(Self::err)?;
+        Ok(rows.iter().map(Self::map_ticket).collect())
+    }
+
     async fn find_ticket(&self, id: Uuid) -> DomainResult<Option<Ticket>> {
         let row = sqlx::query("SELECT * FROM tickets WHERE id = $1 AND deleted_at IS NULL")
             .bind(id)
@@ -262,6 +273,17 @@ impl TicketRepository for PostgresTicketRepository {
     async fn soft_delete_ticket(&self, id: Uuid) -> DomainResult<()> {
         let now = Utc::now();
         sqlx::query("UPDATE tickets SET deleted_at = $1, updated_at = $1 WHERE id = $2")
+            .bind(now)
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(Self::err)?;
+        Ok(())
+    }
+
+    async fn restore_ticket(&self, id: Uuid) -> DomainResult<()> {
+        let now = Utc::now();
+        sqlx::query("UPDATE tickets SET deleted_at = NULL, updated_at = $1 WHERE id = $2")
             .bind(now)
             .bind(id)
             .execute(&self.pool)

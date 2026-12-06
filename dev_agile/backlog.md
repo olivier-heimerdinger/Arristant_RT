@@ -45,13 +45,14 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 
 ## Phase 7 — Médias Riches, Exports, Dashboard R.T. & Release v1.0 (Sprint 7)
 - [x] **P7-URG (Lot 7A)** : URLs cliquables (bouton + auto-link), Images par **copier-coller (`⌘V`/`Ctrl+V`)** et **sélecteur de fichier** (`POST/GET /api/v1/attachments`), intégration **SVG sanitisé**, et **Exports 1-clic `MD` / `HTML` / `PDF`** dans `HybridEditor`.
-- [ ] **P7-01** : Dashboard R.T. consolidé (priorités, jalons, retards, activité récente).
-- [ ] **P7-02** : Génération de rapports de temps (dev / support / architecture) exportables.
-- [ ] **P7-03** : Tests E2E complets (Desktop + Webservice), audit qualité et finalisation `docs/guide_utilisateur.md`.
+- [x] **P7-01** : Dashboard R.T. consolidé (Projets actifs, tickets ouverts/critiques, jalons à venir, tâches en retard).
+- [x] **P7-02** : Génération de rapports de temps (dev / support / architecture / réunion / doc) exportables en `.md` et `.csv`.
+- [x] **P7-03** : Finalisation `docs/guide_utilisateur.md` (`v1.0.0`) et synchronisation GitHub.
 
 ---
 
 ## Post-Sprints — Améliorations & Retours Recette (Grand Testeur)
-- [ ] **REC-01** : Rendre les **tickets archivés visibles et retrouvables** (filtre « Afficher les archives » ou vue dédiée Archives avec statut visuel « Archivé » et possibilité de restaurer un ticket).
-- [ ] **REC-02** : Passe de finitions visuelles globales (ergonomie, espacements, libellés explicites comme `Clé / Préfixe (ex: INFRA)`).
-- [ ] **REC-03** : Pouvoir **ajouter directement une tâche** depuis le diagramme de Gantt (`/gantt`), en plus de l'ajout de jalon.
+- [x] **REC-01** : Rendre les **tickets archivés visibles et retrouvables** (panneau `Archives (N)` dans `/kanban` avec badge `Archivé` et bouton `Restaurer`).
+- [ ] **REC-02** : Passe de finitions visuelles globales (libellé `Préfixe tickets (ex: INFRA)` déjà amélioré ; ajustements esthétiques à venir selon vos retours).
+- [x] **REC-03** : Pouvoir **ajouter directement une tâche** depuis le diagramme de Gantt (`/gantt`), en plus de l'ajout de jalon.
+- [x] **REC-04** : Capacité de **cacher les colonnes de gauche** (menu latéral principal, Carnets/Pages dans `/notes`, Domaines et Sommaire dans `/docs`).

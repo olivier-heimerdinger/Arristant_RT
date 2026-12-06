@@ -20,6 +20,7 @@
   let backendMode = $state<'rust-backend' | 'browser-local'>('rust-backend');
   let saveStatus = $state('');
   let showRevisions = $state(false);
+  let hideLeftColumns = $state(false);
 
   let newNotebookTitle = $state('');
   let newSectionTitle = $state('');
@@ -190,7 +191,8 @@
   });
 </script>
 
-<div class="onenote-layout">
+<div class="onenote-layout" class:editor-focus={hideLeftColumns}>
+  {#if !hideLeftColumns}
   <!-- Colonne 1 : Carnets & Sections -->
   <section class="onenote-col rt-card" aria-label="Carnets et Sections">
     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -320,10 +322,20 @@
     {/if}
   </section>
 
+  {/if}
+
   <!-- Colonne 3 : Éditeur Hybride WYSIWYG / Split / Markdown -->
   <section class="onenote-editor-col" aria-label="Éditeur de note">
     {#if selectedPage}
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <button
+          type="button"
+          class="uk-button uk-button-default uk-button-small"
+          onclick={() => (hideLeftColumns = !hideLeftColumns)}
+          title="Masquer ou afficher les colonnes Carnets et Pages"
+        >
+          {hideLeftColumns ? '▶ Carnets' : '◀ Plein écran'}
+        </button>
         <input
           class="uk-input"
           type="text"
@@ -400,6 +412,10 @@
     grid-template-columns: 230px 230px 1fr;
     gap: 1rem;
     min-height: calc(100vh - 3.5rem);
+  }
+
+  .onenote-layout.editor-focus {
+    grid-template-columns: 1fr;
   }
 
   .onenote-col {

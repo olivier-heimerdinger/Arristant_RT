@@ -1,17 +1,17 @@
-# Sprint Actif — Sprint 6 (Dictée Vocale & Assistant IA) → Préparation Sprint 7 (Release v1.0)
+# Sprint Actif — Sprint 7 Terminé (Release Candidate v1.0.0 sur `develop`)
 
-## Objectif du Sprint 6 (Terminé — Prêt pour recette)
-Intégrer la dictée vocale auto-hébergée (Whisper / Vosk + dictée live navigateur) et l'assistant IA multi-fournisseurs (Ollama local / OpenAI / Anthropic) avec prévisualisation humaine et publication directe vers Kanban, Documentation et Notes.
+## Bilan Complet (Phases 0 à 7 + Retours Recette)
+Toutes les fonctionnalités cœur d'**Assistant R.T.** sont livrées, testées (`12/12` Vitest + build SvelteKit + backend Rust dual), documentées et poussées sur `origin/develop` :
 
-### DONE (Sprint 6)
-- [x] **P6-01** : `WhisperSttAdapter`, `SherpaVoskSttAdapter` (`crates/infra-stt`) + capture micro `MediaRecorder` et Web Speech API `fr-FR`.
-- [x] **P6-02** : `OllamaAiAdapter`, `OpenAiAdapter`, `AnthropicAdapter` (`crates/infra-ai`) + `AiAssistantService` (`crates/core-application/src/ai.rs`).
-- [x] **P6-03** : Atelier `/ai`, tests Vitest (`drafts.test.ts`), documentation (`api_contract.md`, `guide_utilisateur.md` `v0.7.0`, `important/done/20261206_Sprint6_Dictee_Assistant_IA.md`) et push GitHub.
+- [x] **Phase 0** : Cadrage, ADR `0001`–`0004`, modèle de données unifié SQLite/PostgreSQL.
+- [x] **Sprint 1** : Workspace Rust hexagonal, double runtime Tauri 2 + Axum, frontend SvelteKit + UIkit, stack Podman.
+- [x] **Sprint 2** : Notes type OneNote (Carnets → Sections colorées → Pages/Sous-pages, révisions) & Éditeur Hybride WYSIWYG / Split / Markdown.
+- [x] **Sprint 3** : Ticketing rapide (`{KEY}-N`, templates), Kanban drag & drop, limites WIP, temps passés, lien Note → Ticket.
+- [x] **Sprint 4** : Base Documentaire `/docs`, Meilisearch HTTP + moteur embarqué Rust, palette globale `Cmd+K`.
+- [x] **Sprint 5** : Planification MS Project / Gantt, dépendances FS/SS/FF/SF, détection cycles & conflits, chemin critique CPM.
+- [x] **Sprint 6** : Dictée vocale auto-hébergée (Whisper / Vosk + live navigateur) & Assistant IA (Ollama / OpenAI / Anthropic).
+- [x] **Sprint 7A & 7B** : URLs, Images (coller & fichier), SVG sanitisés, Exports `MD / HTML / PDF`, Dashboard R.T. + Rapports de temps MD/CSV, Archives Kanban (**REC-01**), + Tâche Gantt (**REC-03**), Colonnes rétractables (**REC-04**).
 
----
-
-## Prochain Sprint — Sprint 7 : Tableau de Bord R.T., Rapports de Temps & Release v1.0 (+ Retours Recette)
-- [ ] **P7-01** : Dashboard R.T. consolidé (KPIs projets, tickets critiques, jalons proches, tâches en retard).
-- [ ] **P7-02** : Rapports automatiques des temps (Dev / Support / Architecture / Réunion / Doc) exportables en Markdown et CSV.
-- [ ] **REC-01 / REC-03** : Intégration des retours recette Grand Testeur (visibilité/restauration des tickets archivés + ajout direct d'une tâche depuis le Gantt).
-- [ ] **P7-03** : Audit qualité final, mise à jour `docs/guide_utilisateur.md` (`v1.0.0`) et préparation Release `v1.0.0`.
+## Prochaines étapes (selon recette Grand Testeur)
+- [ ] Recette globale sur `develop` et ajustements visuels (**REC-02**).
+- [ ] Merge `develop` → `main` et tag `v1.0.0` après votre feu vert.

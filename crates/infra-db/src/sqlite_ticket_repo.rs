@@ -196,6 +196,17 @@ impl TicketRepository for SqliteTicketRepository {
         rows.iter().map(Self::map_ticket).collect()
     }
 
+    async fn list_archived_tickets(&self, project_id: Uuid) -> DomainResult<Vec<Ticket>> {
+        let rows = sqlx::query(
+            "SELECT * FROM tickets WHERE project_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC",
+        )
+        .bind(project_id.to_string())
+        .fetch_all(&self.pool)
+        .await
+        .map_err(Self::err)?;
+        rows.iter().map(Self::map_ticket).collect()
+    }
+
     async fn find_ticket(&self, id: Uuid) -> DomainResult<Option<Ticket>> {
         let row = sqlx::query("SELECT * FROM tickets WHERE id = ? AND deleted_at IS NULL")
             .bind(id.to_string())
@@ -277,6 +288,17 @@ impl TicketRepository for SqliteTicketRepository {
         let now = Utc::now().to_rfc3339();
         sqlx::query("UPDATE tickets SET deleted_at = ?, updated_at = ? WHERE id = ?")
             .bind(&now)
+            .bind(&now)
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await
+            .map_err(Self::err)?;
+        Ok(())
+    }
+
+    async fn restore_ticket(&self, id: Uuid) -> DomainResult<()> {
+        let now = Utc::now().to_rfc3339();
+        sqlx::query("UPDATE tickets SET deleted_at = NULL, updated_at = ? WHERE id = ?")
             .bind(&now)
             .bind(id.to_string())
             .execute(&self.pool)

@@ -1,7 +1,7 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.8.0` (Sprint 7A — URLs, Images copier-coller/fichier, SVG & Exports MD / HTML / PDF)  
-> Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
+> **Version du document** : `1.0.0` (Release complète — Sprints 1 à 7 + Retours Recette)  
+> Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Podman).
 
 ---
 
@@ -96,9 +96,16 @@ Cliquez sur **Dictée & Assistant IA** (`/ai`) dans la barre latérale gauche :
    - Relisez et ajustez le brouillon dans l'éditeur hybride **WYSIWYG / Split / Markdown**.
    - Publiez directement vers **→ Créer Ticket Kanban**, **→ Publier dans Documentation** ou **→ Enregistrer en Note**.
 
-### 3.6. Tableau de Bord & Rapports R.T. *(Sprint 7)*
-- Suivi quotidien des priorités, jalons et retards.
-- Export des rapports de temps de développement et de support.
+### 3.6. Tableau de Bord, Rapports R.T. & Confort d'Écran *(Disponible — v1.0.0)*
+1. **Tableau de bord consolidé (`/`)** :
+   - Vue synthétique immédiate : **Projets actifs**, **Tickets ouverts**, **Priorité Haute/Critique**, **Tâches en retard** et **Jalons à venir**.
+   - **Rapports automatiques des temps** (*Développement, Support, Architecture, Réunions, Documentation*) exportables en **Markdown (`.md`)** et **CSV (`.csv`)**.
+2. **Archives Kanban & Ajout rapide Gantt** :
+   - Dans **Tickets & Kanban**, cliquez sur **Archives (N)** pour consulter vos tickets archivés et les **Restaurer** en 1 clic.
+   - Dans **Planification (Gantt)**, utilisez la barre **+ Tâche** pour créer une tâche directement avec ses dates début/fin.
+3. **Colonnes rétractables (Mode Plein Écran)** :
+   - Cliquez sur **`◀`** dans le menu latéral gauche (rouvrable via **`☰ Menu`**) pour masquer le menu principal (préférence mémorisée).
+   - Dans **Notes**, utilisez **`◀ Plein écran` / `▶ Carnets`** pour masquer les 2 colonnes de gauche ; dans **Documentation**, utilisez **`◀ Domaines`** et **`Sommaire ▶`**.
 
 ---
 

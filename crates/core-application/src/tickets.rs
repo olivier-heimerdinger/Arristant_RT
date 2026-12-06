@@ -123,6 +123,14 @@ impl TicketService {
         self.ticket_repo.list_tickets(project_id).await
     }
 
+    pub async fn list_archived_tickets(&self, project_id: Uuid) -> DomainResult<Vec<Ticket>> {
+        self.ticket_repo.list_archived_tickets(project_id).await
+    }
+
+    pub async fn restore_ticket(&self, id: Uuid) -> DomainResult<()> {
+        self.ticket_repo.restore_ticket(id).await
+    }
+
     pub async fn create_ticket(&self, input: CreateTicketInput) -> DomainResult<Ticket> {
         let title = input.title.trim().to_string();
         if title.is_empty() {

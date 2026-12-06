@@ -1,15 +1,23 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { exportAsMarkdown } from '$lib/editor/export';
+  import { TicketsRepositoryFacade } from '$lib/tickets/store';
   import {
     createTransportClient,
     type Project,
-    type SystemHealth
+    type SystemHealth,
+    type Ticket,
+    type TimeCategory,
+    type TimeEntry
   } from '$lib/transport/client';
 
   const client = createTransportClient();
+  const ticketStore = new TicketsRepositoryFacade(client);
 
   let health = $state<SystemHealth | null>(null);
   let projects = $state<Project[]>([]);
+  let allTickets = $state<Ticket[]>([]);
+  let allTimeEntries = $state<TimeEntry[]>([]);
   let loading = $state(true);
   let errorMsg = $state<string | null>(null);
 
@@ -17,6 +25,41 @@
   let newName = $state('');
   let newDescription = $state('');
   let creating = $state(false);
+
+  let openTickets = $derived(allTickets.filter((t) => t.progress_percent < 100));
+  let urgentTickets = $derived(
+    openTickets.filter((t) => t.priority === 'critical' || t.priority === 'high')
+  );
+  let overdueTickets = $derived(
+    openTickets.filter((t) => t.due_date && new Date(t.due_date).getTime() < Date.now())
+  );
+  let upcomingMilestones = $derived(
+    allTickets.filter((t) => t.is_milestone && t.progress_percent < 100)
+  );
+
+  let timeByCategory = $derived.by(() => {
+    const totals: Record<TimeCategory, number> = {
+      dev: 0,
+      support: 0,
+      architecture: 0,
+      meeting: 0,
+      doc: 0
+    };
+    for (const e of allTimeEntries) {
+      totals[e.category] = (totals[e.category] ?? 0) + e.duration_minutes;
+    }
+    return totals;
+  });
+
+  let totalMinutes = $derived(
+    Object.values(timeByCategory).reduce((acc, v) => acc + v, 0)
+  );
+
+  function formatDuration(mins: number): string {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? `${h}h ${m.toString().padStart(2, '0')}m` : `${m} min`;
+  }
 
   async function refresh() {
     loading = true;
@@ -30,9 +73,23 @@
         err instanceof Error
           ? err.message
           : 'Impossible de joindre le backend Assistant R.T.';
-    } finally {
-      loading = false;
+      projects = await ticketStore.listProjects();
     }
+
+    // Agrégation des tickets et des temps sur tous les projets actifs
+    const ticketsAccum: Ticket[] = [];
+    const timeAccum: TimeEntry[] = [];
+    for (const proj of projects) {
+      const pTickets = await ticketStore.listTickets(proj.id);
+      ticketsAccum.push(...pTickets);
+      for (const t of pTickets) {
+        const entries = await ticketStore.listTimeEntries(t.id);
+        timeAccum.push(...entries);
+      }
+    }
+    allTickets = ticketsAccum;
+    allTimeEntries = timeAccum;
+    loading = false;
   }
 
   async function handleCreateProject(event: SubmitEvent) {
@@ -67,12 +124,50 @@
     }
   }
 
+  function exportTimeReportMd() {
+    const today = new Date().toLocaleDateString('fr-FR');
+    const md = [
+      `# Rapport R.T. — Synthèse & Temps Passés (${today})`,
+      '',
+      '## Indicateurs Globaux',
+      `- **Projets actifs** : ${projects.length}`,
+      `- **Tickets ouverts** : ${openTickets.length} (dont ${urgentTickets.length} urgents / critiques)`,
+      `- **Tâches en retard** : ${overdueTickets.length}`,
+      `- **Jalons à venir** : ${upcomingMilestones.length}`,
+      '',
+      '## Répartition des Temps',
+      `- **Développement** : ${formatDuration(timeByCategory.dev)}`,
+      `- **Support** : ${formatDuration(timeByCategory.support)}`,
+      `- **Architecture** : ${formatDuration(timeByCategory.architecture)}`,
+      `- **Réunions** : ${formatDuration(timeByCategory.meeting)}`,
+      `- **Documentation** : ${formatDuration(timeByCategory.doc)}`,
+      `- **TOTAL** : **${formatDuration(totalMinutes)}**`
+    ].join('\n');
+    exportAsMarkdown(`rapport-rt-${new Date().toISOString().slice(0, 10)}`, md);
+  }
+
+  function exportTimeReportCsv() {
+    const header = 'date,categorie,duree_minutes,note';
+    const rows = allTimeEntries.map((e) => {
+      const note = (e.note ?? '').replace(/"/g, '""');
+      return `${e.logged_at},${e.category},${e.duration_minutes},"${note}"`;
+    });
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `temps-rt-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   onMount(() => {
     void refresh();
   });
 </script>
 
-<section style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 1080px;">
+<section style="display: flex; flex-direction: column; gap: 1.35rem; max-width: 1120px;">
   <header style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
     <div>
       <h1 style="margin: 0; font-size: 1.6rem;">Tableau de bord — Responsable Technique</h1>
@@ -94,6 +189,59 @@
     </div>
   {/if}
 
+  <!-- KPIs consolidés R.T. -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem;">
+    <div class="rt-card">
+      <div style="font-size: 0.8rem; color: var(--rt-muted);">Projets actifs</div>
+      <div style="font-size: 1.75rem; font-weight: 700;">{projects.length}</div>
+    </div>
+    <div class="rt-card">
+      <div style="font-size: 0.8rem; color: var(--rt-muted);">Tickets ouverts</div>
+      <div style="font-size: 1.75rem; font-weight: 700;">{openTickets.length}</div>
+    </div>
+    <div class="rt-card">
+      <div style="font-size: 0.8rem; color: var(--rt-muted);">Priorité Haute / Critique</div>
+      <div style="font-size: 1.75rem; font-weight: 700; color: #dd6b20;">{urgentTickets.length}</div>
+    </div>
+    <div class="rt-card">
+      <div style="font-size: 0.8rem; color: var(--rt-muted);">Tâches en retard</div>
+      <div style="font-size: 1.75rem; font-weight: 700; color: #e53e3e;">{overdueTickets.length}</div>
+    </div>
+    <div class="rt-card">
+      <div style="font-size: 0.8rem; color: var(--rt-muted);">Jalons à venir</div>
+      <div style="font-size: 1.75rem; font-weight: 700; color: #ecc94b;">{upcomingMilestones.length}</div>
+    </div>
+  </div>
+
+  <!-- Rapports automatiques des temps Dev & Support -->
+  <div class="rt-card" style="display: flex; flex-direction: column; gap: 0.85rem;">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;">
+      <div>
+        <h2 style="margin: 0; font-size: 1.1rem;">Rapport des Temps (Dev & Support)</h2>
+        <span style="font-size: 0.82rem; color: var(--rt-muted);">
+          Total enregistré : <strong>{formatDuration(totalMinutes)}</strong> ({allTimeEntries.length} saisies)
+        </span>
+      </div>
+      <div style="display: flex; gap: 0.45rem;">
+        <button type="button" class="uk-button uk-button-default uk-button-small" onclick={exportTimeReportMd}>
+          Exporter Rapport .md
+        </button>
+        <button type="button" class="uk-button uk-button-default uk-button-small" onclick={exportTimeReportCsv}>
+          Exporter CSV
+        </button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem;">
+      <div><strong>Développement :</strong><br />{formatDuration(timeByCategory.dev)}</div>
+      <div><strong>Support :</strong><br />{formatDuration(timeByCategory.support)}</div>
+      <div><strong>Architecture :</strong><br />{formatDuration(timeByCategory.architecture)}</div>
+      <div><strong>Réunions :</strong><br />{formatDuration(timeByCategory.meeting)}</div>
+      <div><strong>Documentation :</strong><br />{formatDuration(timeByCategory.doc)}</div>
+    </div>
+  </div>
+
+  <!-- État des services -->
   <div class="rt-card">
     <h2 style="margin-top: 0; font-size: 1.1rem;">État des Services (Architecture Duale)</h2>
     {#if health}
@@ -112,21 +260,23 @@
     {/if}
   </div>
 
+  <!-- Gestion des projets -->
   <div class="rt-card">
     <h2 style="margin-top: 0; font-size: 1.1rem;">Projets Techniques</h2>
 
     <form
       onsubmit={handleCreateProject}
-      style="display: grid; grid-template-columns: 120px 1fr 1fr auto; gap: 0.75rem; margin-bottom: 1.25rem;"
+      style="display: grid; grid-template-columns: 185px 1fr 1fr auto; gap: 0.75rem; margin-bottom: 1.25rem;"
     >
       <input
         class="uk-input"
         type="text"
-        placeholder="Clé (INFRA)"
+        placeholder="Préfixe tickets (ex: INFRA)"
+        title="Code court (2 à 10 caractères) utilisé comme préfixe pour numéroter les tickets (ex: INFRA-1)"
         maxlength="10"
         required
         bind:value={newKey}
-        aria-label="Clé du projet"
+        aria-label="Préfixe tickets du projet"
       />
       <input
         class="uk-input"
@@ -156,7 +306,7 @@
       <table class="uk-table uk-table-divider uk-table-small">
         <thead>
           <tr>
-            <th>Clé</th>
+            <th>Préfixe</th>
             <th>Nom</th>
             <th>Description</th>
             <th style="text-align: right;">Actions</th>
