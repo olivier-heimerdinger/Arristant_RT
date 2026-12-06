@@ -13,7 +13,7 @@
     { href: '/kanban', label: 'Tickets & Kanban', badge: null },
     { href: '/docs', label: 'Documentation & Cmd+K', badge: null },
     { href: '/gantt', label: 'Planification (Gantt)', badge: null },
-    { href: '/#ai', label: 'Dictée & Assistant IA', badge: 'Sprint 6' },
+    { href: '/ai', label: 'Dictée & Assistant IA', badge: null },
     { href: '/settings', label: 'Paramètres & Moteurs', badge: null }
   ];
 
@@ -66,7 +66,7 @@
     </nav>
 
     <div style="margin-top: auto; font-size: 0.75rem; color: var(--rt-muted);">
-      v0.5.0 — Sprint 5 (Gantt)
+      v0.6.0 — Sprint 6 (Dictée & IA)
     </div>
   </aside>
 

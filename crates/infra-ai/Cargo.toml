@@ -7,3 +7,6 @@ license.workspace = true
 [dependencies]
 async-trait.workspace = true
 core-domain = { path = "../core-domain" }
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true

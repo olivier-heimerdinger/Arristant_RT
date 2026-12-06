@@ -105,3 +105,12 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Charger le planning (tâches, dépendances, chemin critique, conflits) | `GET /api/v1/gantt?project_id={id}` | `invoke("get_gantt_schedule", { projectId })` |
 | Créer une dépendance (`FS / SS / FF / SF`) | `POST /api/v1/gantt/dependencies` | `invoke("create_task_dependency", { input })` |
 | Supprimer une dépendance | `DELETE /api/v1/gantt/dependencies/{id}` | `invoke("delete_task_dependency", { id })` |
+
+---
+
+## 7. Dictée Vocale (STT) & Assistant IA
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Générer un brouillon IA (`ticket` \| `doc` \| `summary`) | `POST /api/v1/ai/generate` | `invoke("ai_generate", { input })` |
+| Transcrire un enregistrement audio (Whisper / Vosk) | `POST /api/v1/stt/transcribe` | `invoke("stt_transcribe", { audioBase64, language })` |

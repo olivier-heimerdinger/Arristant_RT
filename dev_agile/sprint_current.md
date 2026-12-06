@@ -1,16 +1,17 @@
-# Sprint Actif — Sprint 5 (Planification MS Project / Gantt) → Préparation Sprint 6
+# Sprint Actif — Sprint 6 (Dictée Vocale & Assistant IA) → Préparation Sprint 7 (Release v1.0)
 
-## Objectif du Sprint 5 (Terminé — Prêt pour recette)
-Offrir une vue de planification projet type MS Project / Gantt alimentée directement par les tickets du Kanban, avec gestion des jalons, dépendances (FS/SS/FF/SF), blocage des cycles, calcul du chemin critique (CPM) et alertes de conflits de dates.
+## Objectif du Sprint 6 (Terminé — Prêt pour recette)
+Intégrer la dictée vocale auto-hébergée (Whisper / Vosk + dictée live navigateur) et l'assistant IA multi-fournisseurs (Ollama local / OpenAI / Anthropic) avec prévisualisation humaine et publication directe vers Kanban, Documentation et Notes.
 
-### DONE (Sprint 5)
-- [x] **P5-01** : `GanttService` (`crates/core-application/src/gantt.rs`), persistance `task_dependencies` SQLite & PostgreSQL, endpoints Axum & IPC Tauri 2.
-- [x] **P5-02** : Vue `/gantt` avec frise chronologique (2 sem / 1 mois / Trimestre), édition dates & `%`, création de jalons, chemin critique, alertes conflits et gestion des dépendances.
-- [x] **P5-03** : Tests unitaires CPM (`cpm.test.ts`), documentation (`api_contract.md`, `guide_utilisateur.md` `v0.6.0`, `important/done/20261206_Sprint5_Planification_Gantt.md`) et push GitHub.
+### DONE (Sprint 6)
+- [x] **P6-01** : `WhisperSttAdapter`, `SherpaVoskSttAdapter` (`crates/infra-stt`) + capture micro `MediaRecorder` et Web Speech API `fr-FR`.
+- [x] **P6-02** : `OllamaAiAdapter`, `OpenAiAdapter`, `AnthropicAdapter` (`crates/infra-ai`) + `AiAssistantService` (`crates/core-application/src/ai.rs`).
+- [x] **P6-03** : Atelier `/ai`, tests Vitest (`drafts.test.ts`), documentation (`api_contract.md`, `guide_utilisateur.md` `v0.7.0`, `important/done/20261206_Sprint6_Dictee_Assistant_IA.md`) et push GitHub.
 
 ---
 
-## Prochain Sprint — Sprint 6 : Dictée Vocale Auto-hébergée & Assistant IA
-- [ ] **P6-01** : Enregistrement micro navigateur/WebView + port `SpeechToText` (**Whisper / Speaches** + concurrent auto-hébergé **Vosk / Sherpa-ONNX**).
-- [ ] **P6-02** : Port `AiProvider` (**Ollama** local + **OpenAI / Anthropic**) et paramétrage dans `/settings`.
-- [ ] **P6-03** : Workflows IA assistés avec prévisualisation : *Dictée/Note → Ticket structuré* et *Notes → Documentation/Tutoriel*.
+## Prochain Sprint — Sprint 7 : Tableau de Bord R.T., Rapports de Temps & Release v1.0 (+ Retours Recette)
+- [ ] **P7-01** : Dashboard R.T. consolidé (KPIs projets, tickets critiques, jalons proches, tâches en retard).
+- [ ] **P7-02** : Rapports automatiques des temps (Dev / Support / Architecture / Réunion / Doc) exportables en Markdown et CSV.
+- [ ] **REC-01 / REC-03** : Intégration des retours recette Grand Testeur (visibilité/restauration des tickets archivés + ajout direct d'une tâche depuis le Gantt).
+- [ ] **P7-03** : Audit qualité final, mise à jour `docs/guide_utilisateur.md` (`v1.0.0`) et préparation Release `v1.0.0`.

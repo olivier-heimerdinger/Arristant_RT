@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use base64::Engine as _;
+use core_application::ai::{AiAssistantService, AiGenerateInput, AiGeneratedDraft};
 use core_application::gantt::{CreateDependencyInput, GanttSchedule, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
@@ -14,7 +16,10 @@ use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
 use core_domain::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
 use core_domain::ports::search::{SearchHit, SearchQuery};
+use core_domain::ports::stt::TranscriptionResult;
+use infra_ai::OllamaAiAdapter;
 use infra_search::TantivySearchAdapter;
+use infra_stt::WhisperSttAdapter;
 use tauri::State;
 use uuid::Uuid;
 
@@ -24,6 +29,7 @@ struct DesktopState {
     ticket_service: Arc<TicketService>,
     gantt_service: Arc<GanttService>,
     search_service: Arc<SearchService>,
+    ai_service: Arc<AiAssistantService>,
     health: SystemHealth,
 }
 
@@ -224,6 +230,27 @@ async fn delete_task_dependency(state: State<'_, DesktopState>, id: Uuid) -> Res
     state.gantt_service.delete_dependency(id).await.map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn ai_generate(
+    state: State<'_, DesktopState>,
+    input: AiGenerateInput,
+) -> Result<AiGeneratedDraft, String> {
+    state.ai_service.generate_draft(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn stt_transcribe(
+    state: State<'_, DesktopState>,
+    audio_base64: String,
+    language: Option<String>,
+) -> Result<TranscriptionResult, String> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(audio_base64.trim())
+        .map_err(|e| format!("Audio base64 invalide : {e}"))?;
+    let lang = language.unwrap_or_else(|| "fr".to_string());
+    state.ai_service.transcribe(&bytes, &lang).await.map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let rt = tokio::runtime::Runtime::new().expect("Impossible d'initialiser le runtime Tokio");
@@ -242,12 +269,18 @@ pub fn run() {
     ));
     let _ = rt.block_on(search_service.reindex_all());
 
+    let ai_service = Arc::new(AiAssistantService::new(
+        Arc::new(OllamaAiAdapter::new("http://localhost:11434", "llama3.2")),
+        Arc::new(WhisperSttAdapter::new("http://localhost:8001", "Systran/faster-whisper-small")),
+    ));
+
     let state = DesktopState {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
         gantt_service: Arc::new(GanttService::new(repos.tickets)),
         search_service,
+        ai_service,
         health: SystemHealth::ok(
             "desktop (tauri 2)",
             "sqlite",
@@ -288,7 +321,9 @@ pub fn run() {
             reindex_search,
             get_gantt_schedule,
             create_task_dependency,
-            delete_task_dependency
+            delete_task_dependency,
+            ai_generate,
+            stt_transcribe
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement d'Assistant R.T. Desktop");
