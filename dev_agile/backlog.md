@@ -53,3 +53,4 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 ## Post-Sprints — Améliorations & Retours Recette (Grand Testeur)
 - [ ] **REC-01** : Rendre les **tickets archivés visibles et retrouvables** (filtre « Afficher les archives » ou vue dédiée Archives avec statut visuel « Archivé » et possibilité de restaurer un ticket).
 - [ ] **REC-02** : Passe de finitions visuelles globales (ergonomie, espacements, libellés explicites comme `Clé / Préfixe (ex: INFRA)`).
+- [ ] **REC-03** : Pouvoir **ajouter directement une tâche** depuis le diagramme de Gantt (`/gantt`), en plus de l'ajout de jalon.
