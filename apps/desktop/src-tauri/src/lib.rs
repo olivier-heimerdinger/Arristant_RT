@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use core_application::gantt::{CreateDependencyInput, GanttSchedule, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
@@ -11,7 +12,7 @@ use core_application::tickets::{
 };
 use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
-use core_domain::entities::ticket::{KanbanColumn, Ticket, TimeEntry};
+use core_domain::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
 use core_domain::ports::search::{SearchHit, SearchQuery};
 use infra_search::TantivySearchAdapter;
 use tauri::State;
@@ -21,6 +22,7 @@ struct DesktopState {
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
+    gantt_service: Arc<GanttService>,
     search_service: Arc<SearchService>,
     health: SystemHealth,
 }
@@ -201,6 +203,27 @@ async fn reindex_search(state: State<'_, DesktopState>) -> Result<usize, String>
     state.search_service.reindex_all().await.map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn get_gantt_schedule(
+    state: State<'_, DesktopState>,
+    project_id: Uuid,
+) -> Result<GanttSchedule, String> {
+    state.gantt_service.get_schedule(project_id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_task_dependency(
+    state: State<'_, DesktopState>,
+    input: CreateDependencyInput,
+) -> Result<TaskDependency, String> {
+    state.gantt_service.create_dependency(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_task_dependency(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.gantt_service.delete_dependency(id).await.map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let rt = tokio::runtime::Runtime::new().expect("Impossible d'initialiser le runtime Tokio");
@@ -222,7 +245,8 @@ pub fn run() {
     let state = DesktopState {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
-        ticket_service: Arc::new(TicketService::new(repos.tickets, repos.projects)),
+        ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
+        gantt_service: Arc::new(GanttService::new(repos.tickets)),
         search_service,
         health: SystemHealth::ok(
             "desktop (tauri 2)",
@@ -261,7 +285,10 @@ pub fn run() {
             list_time_entries,
             log_time,
             search_all,
-            reindex_search
+            reindex_search,
+            get_gantt_schedule,
+            create_task_dependency,
+            delete_task_dependency
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement d'Assistant R.T. Desktop");

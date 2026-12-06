@@ -34,9 +34,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P4-03** : Palette de recherche globale (`Cmd+K` / `Ctrl+K`) avec facettes et aperçus d'extraits.
 
 ## Phase 5 — Planification MS Project / Gantt (Sprint 5)
-- [ ] **P5-01** : Moteur Rust de planification (dépendances FS/SS/FF/SF, détection de cycles, calcul du chemin critique).
-- [ ] **P5-02** : Vue Gantt interactive (échelles temporelles, drag & drop de durées, jalons, liens visuels).
-- [ ] **P5-03** : Synchronisation temps réel Gantt ↔ Kanban ↔ Tickets.
+- [x] **P5-01** : Moteur Rust de planification (`GanttService` : dépendances FS/SS/FF/SF, détection de cycles DFS, calcul du chemin critique CPM, détection de conflits).
+- [x] **P5-02** : Vue Gantt interactive (`/gantt` : échelles 2 sem / 1 mois / Trimestre, édition directe dates & avancement, jalons, dépendances, chemin critique).
+- [x] **P5-03** : Synchronisation temps réel Gantt ↔ Kanban ↔ Tickets (modèle unifié).
 
 ## Phase 6 — Dictée Vocale & Assistant IA (Sprint 6)
 - [ ] **P6-01** : Module d'enregistrement audio + port `SpeechToText` (**Whisper** + concurrent auto-hébergé **Sherpa-ONNX / Vosk**).

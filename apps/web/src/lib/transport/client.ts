@@ -204,6 +204,37 @@ export interface SearchHit {
   score: number;
 }
 
+export type DependencyType = 'FS' | 'SS' | 'FF' | 'SF';
+
+export interface TaskDependency {
+  id: string;
+  predecessor_id: string;
+  successor_id: string;
+  dependency_type: DependencyType;
+  lag_minutes: number;
+}
+
+export interface ScheduleConflict {
+  predecessor_id: string;
+  successor_id: string;
+  message: string;
+}
+
+export interface GanttSchedule {
+  tasks: Ticket[];
+  dependencies: TaskDependency[];
+  critical_task_ids: string[];
+  conflicts: ScheduleConflict[];
+}
+
+export interface CreateDependencyInput {
+  project_id: string;
+  predecessor_id: string;
+  successor_id: string;
+  dependency_type?: DependencyType;
+  lag_minutes?: number;
+}
+
 export interface TransportClient {
   readonly mode: 'tauri-ipc' | 'http-rest';
   getHealth(): Promise<SystemHealth>;
@@ -236,6 +267,10 @@ export interface TransportClient {
 
   searchAll(query: string, entityType?: SearchEntityType | null): Promise<SearchHit[]>;
   reindexSearch(): Promise<{ indexed: number; engine: string }>;
+
+  getGanttSchedule(projectId: string): Promise<GanttSchedule>;
+  createTaskDependency(input: CreateDependencyInput): Promise<TaskDependency>;
+  deleteTaskDependency(id: string): Promise<void>;
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
@@ -414,6 +449,22 @@ export class HttpTransportClient implements TransportClient {
       method: 'POST'
     });
   }
+
+  getGanttSchedule(projectId: string): Promise<GanttSchedule> {
+    return this.requestJson<GanttSchedule>(`/gantt?project_id=${encodeURIComponent(projectId)}`);
+  }
+
+  createTaskDependency(input: CreateDependencyInput): Promise<TaskDependency> {
+    return this.requestJson<TaskDependency>('/gantt/dependencies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  deleteTaskDependency(id: string): Promise<void> {
+    return this.requestVoid(`/gantt/dependencies/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
 }
 
 export class TauriTransportClient implements TransportClient {
@@ -527,6 +578,18 @@ export class TauriTransportClient implements TransportClient {
   async reindexSearch(): Promise<{ indexed: number; engine: string }> {
     const indexed = await this.invoke<number>('reindex_search');
     return { indexed, engine: 'tantivy (desktop-embedded)' };
+  }
+
+  getGanttSchedule(projectId: string): Promise<GanttSchedule> {
+    return this.invoke<GanttSchedule>('get_gantt_schedule', { projectId });
+  }
+
+  createTaskDependency(input: CreateDependencyInput): Promise<TaskDependency> {
+    return this.invoke<TaskDependency>('create_task_dependency', { input });
+  }
+
+  deleteTaskDependency(id: string): Promise<void> {
+    return this.invoke<void>('delete_task_dependency', { id });
   }
 }
 

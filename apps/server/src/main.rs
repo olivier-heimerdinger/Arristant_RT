@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch};
 use axum::{Json, Router};
+use core_application::gantt::{CreateDependencyInput, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
@@ -31,6 +32,7 @@ struct AppState {
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
+    gantt_service: Arc<GanttService>,
     search_service: Arc<SearchService>,
     health: SystemHealth,
 }
@@ -295,6 +297,31 @@ async fn reindex_search(State(state): State<AppState>) -> Result<Json<serde_json
     Ok(Json(json!({ "indexed": count, "engine": state.search_service.engine_name() })))
 }
 
+// --- Planification MS Project / Gantt ---
+async fn get_gantt_schedule(
+    State(state): State<AppState>,
+    Query(q): Query<ProjectQuery>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let schedule = state.gantt_service.get_schedule(q.project_id).await.map_err(ApiError)?;
+    Ok(Json(json!(schedule)))
+}
+
+async fn create_task_dependency(
+    State(state): State<AppState>,
+    Json(input): Json<CreateDependencyInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let dep = state.gantt_service.create_dependency(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(dep))))
+}
+
+async fn delete_task_dependency(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.gantt_service.delete_dependency(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -337,7 +364,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let state = AppState {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
-        ticket_service: Arc::new(TicketService::new(repos.tickets, repos.projects)),
+        ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
+        gantt_service: Arc::new(GanttService::new(repos.tickets)),
         search_service,
         health: SystemHealth::ok(
             "webservice (axum)",
@@ -371,6 +399,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/tickets/{id}/time", get(list_time_entries).post(log_time))
         .route("/api/v1/search", get(search_all))
         .route("/api/v1/search/reindex", axum::routing::post(reindex_search))
+        .route("/api/v1/gantt", get(get_gantt_schedule))
+        .route("/api/v1/gantt/dependencies", axum::routing::post(create_task_dependency))
+        .route("/api/v1/gantt/dependencies/{id}", delete(delete_task_dependency))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());

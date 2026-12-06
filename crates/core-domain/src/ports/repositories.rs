@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::entities::note::{Notebook, Page, PageRevision, Section};
 use crate::entities::project::Project;
-use crate::entities::ticket::{KanbanColumn, Ticket, TimeEntry};
+use crate::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
 use crate::error::DomainResult;
 
 /// Port de persistance des projets (implémenté par SQLite et PostgreSQL).
@@ -53,4 +53,8 @@ pub trait TicketRepository: Send + Sync {
 
     async fn create_time_entry(&self, entry: &TimeEntry) -> DomainResult<TimeEntry>;
     async fn list_time_entries(&self, ticket_id: Uuid) -> DomainResult<Vec<TimeEntry>>;
+
+    async fn list_dependencies(&self, project_id: Uuid) -> DomainResult<Vec<TaskDependency>>;
+    async fn create_dependency(&self, dep: &TaskDependency) -> DomainResult<TaskDependency>;
+    async fn delete_dependency(&self, id: Uuid) -> DomainResult<()>;
 }
