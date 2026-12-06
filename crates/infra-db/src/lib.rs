@@ -1,24 +1,47 @@
 //! Adaptateur de persistance duale : SQLite (Desktop) et PostgreSQL (Webservice).
 
+pub mod postgres_note_repo;
 pub mod postgres_repo;
+pub mod sqlite_note_repo;
 pub mod sqlite_repo;
 
 use std::sync::Arc;
 
 use core_domain::error::{DomainError, DomainResult};
-use core_domain::ports::repositories::ProjectRepository;
+use core_domain::ports::repositories::{NoteRepository, ProjectRepository};
 
-/// Fabrique un `ProjectRepository` à partir de `DATABASE_URL` (`sqlite://...` ou `postgres://...`).
-pub async fn connect_project_repository(database_url: &str) -> DomainResult<Arc<dyn ProjectRepository>> {
+pub struct DatabaseRepositories {
+    pub projects: Arc<dyn ProjectRepository>,
+    pub notes: Arc<dyn NoteRepository>,
+    pub engine_name: &'static str,
+}
+
+/// Connecte SQLite ou PostgreSQL selon `DATABASE_URL` et retourne tous les repositories.
+pub async fn connect_repositories(database_url: &str) -> DomainResult<DatabaseRepositories> {
     if database_url.starts_with("postgres://") || database_url.starts_with("postgresql://") {
-        let repo = postgres_repo::PostgresProjectRepository::connect(database_url).await?;
-        Ok(Arc::new(repo))
+        let project_repo = postgres_repo::PostgresProjectRepository::connect(database_url).await?;
+        let pool = project_repo.pool().clone();
+        Ok(DatabaseRepositories {
+            projects: Arc::new(project_repo),
+            notes: Arc::new(postgres_note_repo::PostgresNoteRepository::new(pool)),
+            engine_name: "postgres",
+        })
     } else if database_url.starts_with("sqlite:") {
-        let repo = sqlite_repo::SqliteProjectRepository::connect(database_url).await?;
-        Ok(Arc::new(repo))
+        let project_repo = sqlite_repo::SqliteProjectRepository::connect(database_url).await?;
+        let pool = project_repo.pool().clone();
+        Ok(DatabaseRepositories {
+            projects: Arc::new(project_repo),
+            notes: Arc::new(sqlite_note_repo::SqliteNoteRepository::new(pool)),
+            engine_name: "sqlite",
+        })
     } else {
         Err(DomainError::Validation(format!(
             "Schéma DATABASE_URL non supporté (attendu sqlite: ou postgres://) : {database_url}"
         )))
     }
+}
+
+/// Rétro-compatibilité Sprint 1.
+pub async fn connect_project_repository(database_url: &str) -> DomainResult<Arc<dyn ProjectRepository>> {
+    Ok(connect_repositories(database_url).await?.projects)
 }

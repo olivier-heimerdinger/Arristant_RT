@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+chrono.workspace = true
 core-domain = { path = "../core-domain" }
 serde.workspace = true
 uuid.workspace = true

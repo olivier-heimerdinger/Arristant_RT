@@ -19,9 +19,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P1-06** : Construire le shell UI principal (sidebar, thème clair/sombre, page d'état de santé des services et CRUD Projets).
 
 ## Phase 2 — Notes type OneNote & Éditeur Hybride WYSIWYG / Markdown (Sprint 2)
-- [ ] **P2-01** : CRUD complet Carnets → Sections → Pages & Sous-pages (Rust + SQLite/Postgres + UI).
-- [ ] **P2-02** : Intégrer l'éditeur hybride **WYSIWYG ↔ Markdown** (Tiptap + sérialisation Markdown bidirectionnelle).
-- [ ] **P2-03** : Sauvegarde automatique, historique de révisions (`page_revisions`) et pièces jointes (`BlobStorage`).
+- [x] **P2-01** : CRUD complet Carnets → Sections → Pages & Sous-pages (Rust + SQLite/Postgres + UI).
+- [x] **P2-02** : Intégrer l'éditeur hybride **WYSIWYG ↔ Split ↔ Markdown** (convertisseur bidirectionnel sécurisé + tests Vitest).
+- [x] **P2-03** : Sauvegarde automatique, historique de révisions (`page_revisions`) et restauration en 1 clic.
 
 ## Phase 3 — Ticketing Rapide & Vue Kanban (Sprint 3)
 - [ ] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates, priorités, tags, temps passé).

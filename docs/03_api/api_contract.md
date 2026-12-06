@@ -53,3 +53,21 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 - **REST** : `DELETE /api/v1/projects/{id}`
 - **Tauri IPC** : `invoke("delete_project", { id })`
 - **Réponse** : `204 No Content`
+
+---
+
+## 3. Système de Notes (Carnets → Sections → Pages & Révisions)
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Lister les carnets | `GET /api/v1/notebooks` | `invoke("list_notebooks")` |
+| Créer un carnet | `POST /api/v1/notebooks` | `invoke("create_notebook", { input })` |
+| Archiver un carnet | `DELETE /api/v1/notebooks/{id}` | `invoke("delete_notebook", { id })` |
+| Lister les sections d'un carnet | `GET /api/v1/sections?notebook_id={id}` | `invoke("list_sections", { notebookId })` |
+| Créer une section | `POST /api/v1/sections` | `invoke("create_section", { input })` |
+| Archiver une section | `DELETE /api/v1/sections/{id}` | `invoke("delete_section", { id })` |
+| Lister les pages d'une section | `GET /api/v1/pages?section_id={id}` | `invoke("list_pages", { sectionId })` |
+| Créer une page / sous-page | `POST /api/v1/pages` | `invoke("create_page", { input })` |
+| Modifier une page (autosave / révision) | `PATCH /api/v1/pages/{id}` | `invoke("update_page", { id, input })` |
+| Archiver une page | `DELETE /api/v1/pages/{id}` | `invoke("delete_page", { id })` |
+| Lister les révisions d'une page | `GET /api/v1/pages/{id}/revisions` | `invoke("list_page_revisions", { pageId })` |

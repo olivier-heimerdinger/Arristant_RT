@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.2.0` (Sprint 1 — Socle Technique Dual & Gestion des Projets)  
+> **Version du document** : `0.3.0` (Sprint 2 — Système de Notes OneNote & Éditeur Hybride WYSIWYG / Markdown)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -39,10 +39,21 @@ Assistant R.T. fonctionne exactement de la même manière dans deux environnemen
 
 Chaque section ci-dessous sera enrichie avec les captures, raccourcis clavier et pas-à-pas au fur et à mesure des Sprints :
 
-### 3.1. Prise de Notes (type OneNote) & Éditeur WYSIWYG / Markdown *(Sprint 2)*
-- Création et organisation de **Carnets**, **Sections** (codes couleur) et **Pages / Sous-pages**.
-- Bascule instantanée **WYSIWYG ↔ Markdown brut** dans l'éditeur.
-- Insertion de pièces jointes, blocs de code, checklists et liens internes.
+### 3.1. Prise de Notes (type OneNote) & Éditeur WYSIWYG / Markdown *(Disponible — Sprint 2)*
+Cliquez sur **Notes (OneNote)** dans la barre latérale gauche :
+1. **Hiérarchie à 3 colonnes** :
+   - **Carnets** : créez autant de carnets que nécessaire (ex. *Pilotage Technique*, *Architecture*, *Équipe*).
+   - **Sections colorées** : attribuez une couleur à chaque section pour un repérage immédiat.
+   - **Pages & Sous-pages** : créez des pages principales (`+ Page`), des sous-pages imbriquées (`+ Sous-page`), épinglez vos notes clés (`📌`) ou archivez-les.
+2. **Éditeur Hybride (3 modes)** :
+   - **WYSIWYG** : édition directe enrichie.
+   - **Split** *(mode par défaut)* : Markdown à gauche, aperçu enrichi en temps réel à droite.
+   - **Markdown** : édition plein écran en Markdown canonique.
+   - Barre d'outils rapide : `H1`, `H2`, **Gras**, *Italique*, `Code`, Bloc de code, Liste, Checklist `☑ Tâche`, Citation.
+3. **Sauvegarde automatique & Révisions** :
+   - Toute saisie est enregistrée automatiquement après une courte pause (indicateur `Sauvegardé à HH:MM`).
+   - Cliquez sur **Révision** pour créer un point de restauration, puis ouvrez **Historique (N)** pour consulter et restaurer une version antérieure en 1 clic.
+   - Si le backend Rust n'est pas démarré, l'interface bascule automatiquement en **Mode Local** (persistance navigateur) pour vous permettre de tester sans friction.
 
 ### 3.2. Ticketing Rapide & Vue Kanban *(Sprint 3)*
 - Création express d'un ticket à partir d'un raccourci clavier ou d'un modèle (*Bug, Feature, Support, Dette Technique*).
