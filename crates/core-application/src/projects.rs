@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use core_domain::entities::project::Project;
+use core_domain::entities::workspace::DEFAULT_WORKSPACE_ID;
 use core_domain::error::{DomainError, DomainResult};
 use core_domain::ports::repositories::ProjectRepository;
 use serde::{Deserialize, Serialize};
@@ -25,7 +26,21 @@ impl ProjectService {
     }
 
     pub async fn create_project(&self, input: CreateProjectInput) -> DomainResult<Project> {
-        let project = Project::new(input.key, input.name, input.description, input.color)?;
+        self.create_project_in_workspace(DEFAULT_WORKSPACE_ID, input).await
+    }
+
+    pub async fn create_project_in_workspace(
+        &self,
+        workspace_id: Uuid,
+        input: CreateProjectInput,
+    ) -> DomainResult<Project> {
+        let project = Project::new_in_workspace(
+            workspace_id,
+            input.key,
+            input.name,
+            input.description,
+            input.color,
+        )?;
 
         if self.repo.find_by_key(&project.key).await?.is_some() {
             return Err(DomainError::Conflict(format!(
@@ -39,6 +54,10 @@ impl ProjectService {
 
     pub async fn list_projects(&self) -> DomainResult<Vec<Project>> {
         self.repo.list().await
+    }
+
+    pub async fn list_projects_in_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Project>> {
+        self.repo.list_by_workspace(workspace_id).await
     }
 
     pub async fn delete_project(&self, id: Uuid) -> DomainResult<()> {

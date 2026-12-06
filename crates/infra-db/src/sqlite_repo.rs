@@ -49,12 +49,17 @@ impl SqliteProjectRepository {
 
     fn map_row(row: &sqlx::sqlite::SqliteRow) -> DomainResult<Project> {
         let id_str: String = row.get("id");
+        let ws_str: String = row.get("workspace_id");
         let created_str: String = row.get("created_at");
         let updated_str: String = row.get("updated_at");
         let deleted_str: Option<String> = row.get("deleted_at");
 
         Ok(Project {
             id: Uuid::parse_str(&id_str).map_err(|e| DomainError::Infrastructure {
+                provider: "sqlite".into(),
+                message: e.to_string(),
+            })?,
+            workspace_id: Uuid::parse_str(&ws_str).map_err(|e| DomainError::Infrastructure {
                 provider: "sqlite".into(),
                 message: e.to_string(),
             })?,
@@ -89,10 +94,11 @@ impl SqliteProjectRepository {
 impl ProjectRepository for SqliteProjectRepository {
     async fn create(&self, project: &Project) -> DomainResult<Project> {
         sqlx::query(
-            "INSERT INTO projects (id, key, name, description, color, created_at, updated_at, deleted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO projects (id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(project.id.to_string())
+        .bind(project.workspace_id.to_string())
         .bind(&project.key)
         .bind(&project.name)
         .bind(&project.description)
@@ -112,7 +118,7 @@ impl ProjectRepository for SqliteProjectRepository {
 
     async fn list(&self) -> DomainResult<Vec<Project>> {
         let rows = sqlx::query(
-            "SELECT id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE deleted_at IS NULL ORDER BY created_at DESC",
         )
         .fetch_all(&self.pool)
@@ -127,7 +133,7 @@ impl ProjectRepository for SqliteProjectRepository {
 
     async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE id = ? AND deleted_at IS NULL",
         )
         .bind(id.to_string())
@@ -143,7 +149,7 @@ impl ProjectRepository for SqliteProjectRepository {
 
     async fn find_by_key(&self, key: &str) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE key = ? AND deleted_at IS NULL",
         )
         .bind(key)

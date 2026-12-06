@@ -10,6 +10,10 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | :--- | :--- |
 | `GET /api/v1/health` | `invoke("get_health")` |
 | `GET /api/v1/auth/me` *(identité Authelia `Remote-User` / `Remote-Email` / `Remote-Groups`)* | Retourne l'identité locale Desktop |
+| `GET /api/v1/workspaces` *(liste les espaces autorisés + auto-provisioning invité)* | `invoke("list_workspaces")` |
+| `POST /api/v1/workspaces` *(crée un nouvel espace invité isolé)* | `invoke("create_workspace", { input })` |
+
+> **En-tête multi-espace** : Toutes les requêtes `/api/v1/*` acceptent l'en-tête HTTP optionnel `X-Workspace-Id: <uuid>` (vérifié côté Rust contre les droits de l'utilisateur connecté).
 
 **Réponse JSON (`200 OK`) :**
 ```json

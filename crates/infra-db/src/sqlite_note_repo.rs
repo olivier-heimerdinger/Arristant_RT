@@ -37,6 +37,7 @@ impl SqliteNoteRepository {
         let deleted_at: Option<String> = row.get("deleted_at");
         Ok(Notebook {
             id: Self::parse_uuid(&row.get::<String, _>("id"))?,
+            workspace_id: Self::parse_uuid(&row.get::<String, _>("workspace_id"))?,
             project_id: project_id.as_deref().map(Self::parse_uuid).transpose()?,
             title: row.get("title"),
             icon: row.get("icon"),
@@ -88,10 +89,11 @@ impl SqliteNoteRepository {
 impl NoteRepository for SqliteNoteRepository {
     async fn create_notebook(&self, nb: &Notebook) -> DomainResult<Notebook> {
         sqlx::query(
-            "INSERT INTO notebooks (id, project_id, title, icon, color, position, is_documentation, created_at, updated_at, deleted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO notebooks (id, workspace_id, project_id, title, icon, color, position, is_documentation, created_at, updated_at, deleted_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(nb.id.to_string())
+        .bind(nb.workspace_id.to_string())
         .bind(nb.project_id.map(|u| u.to_string()))
         .bind(&nb.title)
         .bind(&nb.icon)

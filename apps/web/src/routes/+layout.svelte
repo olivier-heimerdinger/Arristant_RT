@@ -3,12 +3,22 @@
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import CommandSearch from '$lib/components/CommandSearch.svelte';
-  import { createTransportClient, type AuthUser } from '$lib/transport/client';
+  import {
+    createTransportClient,
+    getActiveWorkspaceId,
+    setActiveWorkspaceId,
+    type AuthUser,
+    type Workspace
+  } from '$lib/transport/client';
 
   let { children } = $props();
   let searchOpen = $state(false);
   let sidebarCollapsed = $state(false);
   let currentUser = $state<AuthUser | null>(null);
+  let workspaces = $state<Workspace[]>([]);
+  let activeWorkspaceId = $state<string>('');
+  let showNewWsForm = $state(false);
+  let newWsName = $state('');
 
   const SIDEBAR_KEY = 'assistant_rt_sidebar_collapsed';
 
@@ -31,6 +41,30 @@
     }
   }
 
+  function switchWorkspace(wsId: string) {
+    activeWorkspaceId = wsId;
+    setActiveWorkspaceId(wsId);
+    window.location.reload();
+  }
+
+  async function handleCreateGuestWorkspace(e: SubmitEvent) {
+    e.preventDefault();
+    if (!newWsName.trim()) return;
+    try {
+      const client = createTransportClient();
+      const created = await client.createWorkspace({
+        name: newWsName.trim(),
+        is_guest: true
+      });
+      workspaces = [...workspaces, created];
+      newWsName = '';
+      showNewWsForm = false;
+      switchWorkspace(created.id);
+    } catch {
+      // ignore offline error
+    }
+  }
+
   onMount(() => {
     try {
       sidebarCollapsed = localStorage.getItem(SIDEBAR_KEY) === '1';
@@ -46,6 +80,22 @@
       })
       .catch(() => {
         currentUser = null;
+      });
+
+    client
+      .listWorkspaces()
+      .then((list) => {
+        workspaces = list;
+        const saved = getActiveWorkspaceId();
+        if (saved && list.some((w) => w.id === saved)) {
+          activeWorkspaceId = saved;
+        } else if (list.length > 0) {
+          activeWorkspaceId = list[0].id;
+          setActiveWorkspaceId(list[0].id);
+        }
+      })
+      .catch(() => {
+        workspaces = [];
       });
 
     const onKeydown = (e: KeyboardEvent) => {
@@ -108,7 +158,46 @@
         {/each}
       </nav>
 
-      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.75rem; color: var(--rt-muted);">
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.75rem; color: var(--rt-muted);">
+        {#if workspaces.length > 0}
+          <div style="padding: 0.5rem 0.6rem; border: 1px solid var(--rt-border); border-radius: 6px; background: var(--rt-surface); display: flex; flex-direction: column; gap: 0.35rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <strong style="font-size: 0.75rem;">Espace actif</strong>
+              <button
+                type="button"
+                class="uk-button uk-button-default uk-button-small"
+                style="padding: 0 0.4rem; line-height: 20px; font-size: 0.72rem;"
+                onclick={() => (showNewWsForm = !showNewWsForm)}
+                title="Créer un nouvel espace invité isolé"
+              >
+                + Invité
+              </button>
+            </div>
+            <select
+              class="uk-select uk-form-small"
+              value={activeWorkspaceId}
+              onchange={(e) => switchWorkspace((e.currentTarget as HTMLSelectElement).value)}
+              aria-label="Sélectionner l'espace de travail"
+            >
+              {#each workspaces as ws (ws.id)}
+                <option value={ws.id}>{ws.is_guest ? '👤 ' : '🏠 '}{ws.name}</option>
+              {/each}
+            </select>
+            {#if showNewWsForm}
+              <form onsubmit={handleCreateGuestWorkspace} style="display: flex; gap: 0.25rem;">
+                <input
+                  class="uk-input uk-form-small"
+                  type="text"
+                  placeholder="Nom de l'espace…"
+                  bind:value={newWsName}
+                  required
+                />
+                <button class="uk-button uk-button-primary uk-button-small" type="submit">OK</button>
+              </form>
+            {/if}
+          </div>
+        {/if}
+
         {#if currentUser}
           <div style="padding: 0.45rem 0.6rem; border: 1px solid var(--rt-border); border-radius: 6px; background: var(--rt-surface);">
             <strong style="font-size: 0.8rem;">
@@ -119,7 +208,7 @@
             </div>
           </div>
         {/if}
-        <div>v1.0.0 — Assistant R.T.</div>
+        <div>v1.1.0 — Assistant R.T.</div>
       </div>
     </aside>
   {/if}

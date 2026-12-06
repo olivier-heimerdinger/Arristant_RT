@@ -90,3 +90,11 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Frontend SvelteKit : `resolveApiBaseUrl()` relatif en production (`/api/v1`), affichage de l'identité Authelia dans `+layout.svelte`.
   - Infra : `infra/Containerfile.prod`, `infra/compose.prod.yml`, `infra/.env.prod.example`.
   - Documentation : `docs/02_architecture/adr/0005-traefik-authelia-forward-auth.md`, `docs/04_deploiement/production_traefik_authelia.md`, `important/done/20261206_Sprint8_Traefik_Authelia_Prod.md`.
+
+### Sprint 9 — Multi-Utilisateur & Espaces Invités Isolés (`feature/sprint-9-guest-workspaces`)
+- **Action** : Isolation multi-espaces (`workspaces`) avec provisioning automatique par `Remote-User` Authelia et sélecteur d'espace invité en 1 clic.
+- **Livrables** :
+  - Migrations SQL : `202612060002_workspaces.sql` (SQLite & PostgreSQL, rétro-compatible avec les données existantes).
+  - Backend Rust : entité `Workspace`, `WorkspaceRepository`, `WorkspaceService`, `X-Workspace-Id` vérifié sur Axum, endpoints `GET/POST /api/v1/workspaces` et commandes IPC Tauri 2.
+  - Frontend SvelteKit : en-tête automatique `X-Workspace-Id` dans `client.ts`, sélecteur d'espace actif et création `+ Invité` dans `+layout.svelte`.
+  - Documentation : `docs/02_architecture/adr/0006-multi-workspace-guest-isolation.md`, `docs/guide_utilisateur.md` (`v1.1.0`), `important/done/20261206_Sprint9_Espaces_Invites.md`.

@@ -66,6 +66,6 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P8-04** : ADR-0005 et guide complet `docs/04_deploiement/production_traefik_authelia.md`.
 
 ## Phase 9 — Multi-Utilisateur & Espace Invité Isolé (Sprint 9)
-- [ ] **P9-01** : Table `users` / `workspaces` (liaison automatique avec l'identité `Remote-User` d'Authelia ou création d'un espace dédié par invité).
-- [ ] **P9-02** : Cloisonnement des données (`owner_id` / `workspace_id`) sur Projets, Carnets, Pages, Tickets, Gantt et index de recherche (Tantivy / Meilisearch).
-- [ ] **P9-03** : Écran d'accueil / création d'espace invité en 1 clic et gestion des droits (Admin R.T. vs Invité).
+- [x] **P9-01** : Table `workspaces` + colonne `workspace_id` (`202612060002_workspaces.sql` SQLite & PostgreSQL) + provisioning automatique par `Remote-User` Authelia.
+- [x] **P9-02** : Cloisonnement complet (`workspace_id` + contrôle d'accès `X-Workspace-Id`) sur Projets, Carnets, Pages, Tickets, Kanban et Gantt.
+- [x] **P9-03** : Sélecteur d'espace et bouton `+ Invité` dans la barre latérale + ADR-0006 & Guide Utilisateur `v1.1.0`.

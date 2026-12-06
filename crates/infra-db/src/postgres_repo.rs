@@ -40,6 +40,7 @@ impl PostgresProjectRepository {
     fn map_row(row: &sqlx::postgres::PgRow) -> Project {
         Project {
             id: row.get("id"),
+            workspace_id: row.get("workspace_id"),
             key: row.get("key"),
             name: row.get("name"),
             description: row.get("description"),
@@ -55,10 +56,11 @@ impl PostgresProjectRepository {
 impl ProjectRepository for PostgresProjectRepository {
     async fn create(&self, project: &Project) -> DomainResult<Project> {
         sqlx::query(
-            "INSERT INTO projects (id, key, name, description, color, created_at, updated_at, deleted_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+            "INSERT INTO projects (id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
         )
         .bind(project.id)
+        .bind(project.workspace_id)
         .bind(&project.key)
         .bind(&project.name)
         .bind(&project.description)
@@ -78,7 +80,7 @@ impl ProjectRepository for PostgresProjectRepository {
 
     async fn list(&self) -> DomainResult<Vec<Project>> {
         let rows = sqlx::query(
-            "SELECT id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE deleted_at IS NULL ORDER BY created_at DESC",
         )
         .fetch_all(&self.pool)
@@ -93,7 +95,7 @@ impl ProjectRepository for PostgresProjectRepository {
 
     async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE id = $1 AND deleted_at IS NULL",
         )
         .bind(id)
@@ -109,7 +111,7 @@ impl ProjectRepository for PostgresProjectRepository {
 
     async fn find_by_key(&self, key: &str) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE key = $1 AND deleted_at IS NULL",
         )
         .bind(key)

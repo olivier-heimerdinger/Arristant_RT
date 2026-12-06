@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use core_domain::entities::note::{Notebook, Page, PageKind, PageRevision, Section};
+use core_domain::entities::workspace::DEFAULT_WORKSPACE_ID;
 use core_domain::error::{DomainError, DomainResult};
 use core_domain::ports::repositories::NoteRepository;
 use serde::{Deserialize, Serialize};
@@ -66,6 +67,14 @@ impl NoteService {
     }
 
     pub async fn create_notebook(&self, input: CreateNotebookInput) -> DomainResult<Notebook> {
+        self.create_notebook_in_workspace(DEFAULT_WORKSPACE_ID, input).await
+    }
+
+    pub async fn create_notebook_in_workspace(
+        &self,
+        workspace_id: Uuid,
+        input: CreateNotebookInput,
+    ) -> DomainResult<Notebook> {
         let title = input.title.trim().to_string();
         if title.is_empty() {
             return Err(DomainError::Validation("Le titre du carnet ne peut pas être vide.".into()));
@@ -73,6 +82,7 @@ impl NoteService {
         let now = Utc::now();
         let notebook = Notebook {
             id: Uuid::now_v7(),
+            workspace_id,
             project_id: input.project_id,
             title,
             icon: None,
@@ -88,6 +98,10 @@ impl NoteService {
 
     pub async fn list_notebooks(&self) -> DomainResult<Vec<Notebook>> {
         self.repo.list_notebooks().await
+    }
+
+    pub async fn list_notebooks_in_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Notebook>> {
+        self.repo.list_notebooks_by_workspace(workspace_id).await
     }
 
     pub async fn delete_notebook(&self, id: Uuid) -> DomainResult<()> {

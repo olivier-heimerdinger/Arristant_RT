@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch};
@@ -19,6 +19,7 @@ use core_application::search::SearchService;
 use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
 };
+use core_application::workspaces::{CreateWorkspaceInput, WorkspaceService};
 use core_domain::entities::common::EntityType;
 use core_domain::error::DomainError;
 use core_domain::ports::ai::AiProvider;
@@ -45,10 +46,12 @@ struct AuthUser {
     display_name: Option<String>,
     email: Option<String>,
     groups: Vec<String>,
+    is_admin: bool,
 }
 
 #[derive(Clone)]
 struct AppState {
+    workspace_service: Arc<WorkspaceService>,
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
@@ -98,6 +101,10 @@ async fn forward_auth_middleware(
     }
 
     let user = if let Some(username) = remote_user {
+        let is_admin = remote_groups.iter().any(|g| {
+            let gl = g.to_lowercase();
+            gl == "admins" || gl == "admin" || gl == "rt"
+        });
         AuthUser {
             authenticated: true,
             auth_mode: state.auth_mode.clone(),
@@ -105,6 +112,7 @@ async fn forward_auth_middleware(
             display_name: remote_name,
             email: remote_email,
             groups: remote_groups,
+            is_admin,
         }
     } else {
         AuthUser {
@@ -114,6 +122,7 @@ async fn forward_auth_middleware(
             display_name: Some("Mode Local".to_string()),
             email: None,
             groups: Vec::new(),
+            is_admin: true,
         }
     };
 
@@ -121,8 +130,55 @@ async fn forward_auth_middleware(
     next.run(req).await
 }
 
+async fn resolve_workspace_id(
+    state: &AppState,
+    user: &AuthUser,
+    headers: &HeaderMap,
+) -> Result<Uuid, ApiError> {
+    let requested = headers
+        .get("x-workspace-id")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| Uuid::parse_str(s.trim()).ok());
+
+    state
+        .workspace_service
+        .resolve_active_workspace(
+            &user.username,
+            user.display_name.as_deref(),
+            user.is_admin,
+            requested,
+        )
+        .await
+        .map_err(ApiError)
+}
+
 async fn get_auth_me(Extension(user): Extension<AuthUser>) -> Json<AuthUser> {
     Json(user)
+}
+
+async fn list_workspaces(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let spaces = state
+        .workspace_service
+        .ensure_and_list_for_user(&user.username, user.display_name.as_deref(), user.is_admin)
+        .await
+        .map_err(ApiError)?;
+    Ok(Json(json!(spaces)))
+}
+
+async fn create_workspace(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    Json(input): Json<CreateWorkspaceInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let created = state
+        .workspace_service
+        .create_workspace(&user.username, input)
+        .await
+        .map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(created))))
 }
 
 struct ApiError(DomainError);
@@ -145,16 +201,32 @@ async fn get_health(State(state): State<AppState>) -> Json<SystemHealth> {
 }
 
 // --- Projets ---
-async fn list_projects(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
-    let projects = state.project_service.list_projects().await.map_err(ApiError)?;
+async fn list_projects(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let projects = state
+        .project_service
+        .list_projects_in_workspace(ws_id)
+        .await
+        .map_err(ApiError)?;
     Ok(Json(json!(projects)))
 }
 
 async fn create_project(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Json(input): Json<CreateProjectInput>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
-    let created = state.project_service.create_project(input).await.map_err(ApiError)?;
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let created = state
+        .project_service
+        .create_project_in_workspace(ws_id, input)
+        .await
+        .map_err(ApiError)?;
     Ok((StatusCode::CREATED, Json(json!(created))))
 }
 
@@ -167,16 +239,32 @@ async fn delete_project(
 }
 
 // --- Notes (OneNote : Carnets -> Sections -> Pages -> Révisions) ---
-async fn list_notebooks(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
-    let items = state.note_service.list_notebooks().await.map_err(ApiError)?;
+async fn list_notebooks(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let items = state
+        .note_service
+        .list_notebooks_in_workspace(ws_id)
+        .await
+        .map_err(ApiError)?;
     Ok(Json(json!(items)))
 }
 
 async fn create_notebook(
     State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
     Json(input): Json<CreateNotebookInput>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
-    let item = state.note_service.create_notebook(input).await.map_err(ApiError)?;
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let item = state
+        .note_service
+        .create_notebook_in_workspace(ws_id, input)
+        .await
+        .map_err(ApiError)?;
     Ok((StatusCode::CREATED, Json(json!(item))))
 }
 
@@ -602,6 +690,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .to_lowercase();
 
     let state = AppState {
+        workspace_service: Arc::new(WorkspaceService::new(repos.workspaces)),
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
@@ -628,6 +717,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut app = Router::new()
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/auth/me", get(get_auth_me))
+        .route("/api/v1/workspaces", get(list_workspaces).post(create_workspace))
         .route("/api/v1/projects", get(list_projects).post(create_project))
         .route("/api/v1/projects/{id}", delete(delete_project))
         .route("/api/v1/notebooks", get(list_notebooks).post(create_notebook))
