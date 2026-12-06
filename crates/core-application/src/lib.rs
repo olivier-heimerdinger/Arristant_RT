@@ -1,0 +1,7 @@
+//! Couche applicative (Cas d'usage) d'Assistant R.T.
+//!
+//! Orchestre les entités de `core-domain` et les Ports sans connaître
+//! les détails d'implémentation (Tauri, Axum, SQLite, PostgreSQL, etc.).
+
+pub mod health;
+pub mod projects;

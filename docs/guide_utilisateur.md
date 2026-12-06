@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.1.0` (Phase 0 — Cadrage & Architecture)  
+> **Version du document** : `0.2.0` (Sprint 1 — Socle Technique Dual & Gestion des Projets)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -26,7 +26,12 @@ Assistant R.T. fonctionne exactement de la même manière dans deux environnemen
 | **Exécutable Desktop (Tauri 2)** | Usage quotidien sur votre poste, même sans connexion internet. | **SQLite** local + moteur **Tantivy** intégré |
 | **Webservice Auto-hébergé (Podman)** | Accès depuis un navigateur quand vous n'avez pas votre machine principale. | **PostgreSQL** + **Meilisearch** + **RustFS** |
 
-*(Les procédures d'installation et de lancement seront détaillées ici dès la livraison du Sprint 1.)*
+*(Les procédures d'installation et de lancement sont détaillées dans [docs/04_deploiement/podman_setup.md](./04_deploiement/podman_setup.md).)*
+
+### Premiers pas (Sprint 1)
+1. **Tableau de bord R.T.** : Vérifiez en un coup d'œil l'état des moteurs actifs (**Runtime**, **Base de données**, **Recherche**, **Stockage**, **Dictée STT**, **Assistant IA**).
+2. **Créer un Projet Technique** : Saisissez une **clé courte** (2 à 10 caractères alphanumériques, ex. `INFRA`, `ERP`), un **nom** et une description optionnelle, puis cliquez sur **Ajouter**. Vous pouvez archiver un projet à tout moment via **Archiver**.
+3. **Changer le thème (Clair / Sombre / Système)** : Ouvrez **Paramètres & Moteurs** dans la barre latérale gauche et choisissez votre mode d'affichage (par défaut, le logiciel suit automatiquement votre OS).
 
 ---
 

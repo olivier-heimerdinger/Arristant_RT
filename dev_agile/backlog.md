@@ -11,12 +11,12 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P0-04** : Initialiser `user_stories.md`, `backlog.md`, `sprint_current.md`, `docs/guide_utilisateur.md` et le gabarit `important/done/`.
 
 ## Phase 1 — Socle Technique & Infrastructure (Sprint 1)
-- [ ] **P1-01** : Créer le workspace Cargo Rust (`crates/core-domain`, `crates/core-application`, `crates/infra-db`, `crates/infra-search`, `crates/infra-storage`, `crates/infra-stt`, `crates/infra-ai`).
-- [ ] **P1-02** : Initialiser le frontend SvelteKit (`apps/web`) avec TypeScript strict, UIkit, Modern Normalize et `TransportClient` (abstraction IPC / HTTP).
-- [ ] **P1-03** : Initialiser `apps/desktop` (Tauri 2) et `apps/server` (Axum) partageant le même cœur Rust.
-- [ ] **P1-04** : Implémenter les migrations SQL initiales (SQLite + PostgreSQL) via `sqlx` et tests d'intégration sur les deux moteurs.
-- [ ] **P1-05** : Créer la stack Podman (`infra/compose.yml` : PostgreSQL, Meilisearch, RustFS, Ollama/STT optionnels) et documenter dans `docs/04_deploiement/`.
-- [ ] **P1-06** : Construire le shell UI principal (sidebar, thème clair/sombre, page d'état de santé des services).
+- [x] **P1-01** : Créer le workspace Cargo Rust (`crates/core-domain`, `crates/core-application`, `crates/infra-db`, `crates/infra-search`, `crates/infra-storage`, `crates/infra-stt`, `crates/infra-ai`).
+- [x] **P1-02** : Initialiser le frontend SvelteKit (`apps/web`) avec TypeScript strict, UIkit, Modern Normalize et `TransportClient` (abstraction IPC / HTTP).
+- [x] **P1-03** : Initialiser `apps/desktop` (Tauri 2) et `apps/server` (Axum) partageant le même cœur Rust.
+- [x] **P1-04** : Implémenter les migrations SQL initiales (SQLite + PostgreSQL) via `sqlx` et tests d'intégration sur les deux moteurs.
+- [x] **P1-05** : Créer la stack Podman (`infra/compose.yml` : PostgreSQL, Meilisearch, RustFS, Ollama/STT optionnels) et documenter dans `docs/04_deploiement/`.
+- [x] **P1-06** : Construire le shell UI principal (sidebar, thème clair/sombre, page d'état de santé des services et CRUD Projets).
 
 ## Phase 2 — Notes type OneNote & Éditeur Hybride WYSIWYG / Markdown (Sprint 2)
 - [ ] **P2-01** : CRUD complet Carnets → Sections → Pages & Sous-pages (Rust + SQLite/Postgres + UI).

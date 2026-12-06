@@ -1,0 +1,192 @@
+@import 'modern-normalize/modern-normalize.css';
+@import 'uikit/dist/css/uikit.min.css';
+
+:root {
+  color-scheme: light dark;
+
+  --rt-bg: light-dark(#f8f9fb, #11161d);
+  --rt-surface: light-dark(#ffffff, #19212c);
+  --rt-surface-alt: light-dark(#f1f5f9, #222d3d);
+  --rt-sidebar: light-dark(#eef2f7, #141a23);
+  --rt-border: light-dark(#dde3ec, #2f3b4d);
+  --rt-text: light-dark(#1b2430, #edf2f7);
+  --rt-heading: light-dark(#0f172a, #f8fafc);
+  --rt-muted: light-dark(#5c6b7e, #a0aec0);
+  --rt-accent: light-dark(#1e87f0, #4da3ff);
+  --rt-accent-hover: light-dark(#0f7ae5, #6bb3ff);
+  --rt-success: light-dark(#1c9c6b, #34d399);
+  --rt-warning-bg: light-dark(#fff6e6, #2d2312);
+  --rt-warning-border: light-dark(#f5c26b, #855814);
+  --rt-warning-text: light-dark(#7c4a03, #fbd38d);
+  --rt-code-bg: light-dark(#eef2f7, #243041);
+  --rt-code-text: light-dark(#c53030, #f687b3);
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--rt-bg);
+  color: var(--rt-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
+
+/* Surcharges UIkit pour un contraste irréprochable en mode clair et sombre */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.uk-h1,
+.uk-h2,
+.uk-h3,
+.uk-h4,
+.uk-h5,
+.uk-h6 {
+  color: var(--rt-heading);
+}
+
+p,
+li,
+td,
+label,
+strong {
+  color: var(--rt-text);
+}
+
+code,
+:not(pre) > code {
+  background: var(--rt-code-bg);
+  color: var(--rt-code-text);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.uk-button-default {
+  background-color: var(--rt-surface);
+  color: var(--rt-text);
+  border-color: var(--rt-border);
+}
+
+.uk-button-default:hover,
+.uk-button-default:focus {
+  background-color: var(--rt-surface-alt);
+  color: var(--rt-heading);
+  border-color: var(--rt-accent);
+}
+
+.uk-button-primary {
+  background-color: var(--rt-accent);
+  color: #ffffff;
+}
+
+.uk-button-primary:hover,
+.uk-button-primary:focus {
+  background-color: var(--rt-accent-hover);
+  color: #ffffff;
+}
+
+.uk-input,
+.uk-select,
+.uk-textarea {
+  background-color: var(--rt-bg);
+  color: var(--rt-text);
+  border-color: var(--rt-border);
+}
+
+.uk-input::placeholder,
+.uk-textarea::placeholder {
+  color: var(--rt-muted);
+}
+
+.uk-input:focus,
+.uk-select:focus,
+.uk-textarea:focus {
+  background-color: var(--rt-surface);
+  color: var(--rt-heading);
+  border-color: var(--rt-accent);
+}
+
+.uk-table th {
+  color: var(--rt-muted);
+}
+
+.uk-table-divider > tr:not(:first-child),
+.uk-table-divider > :not(:first-child) > tr,
+.uk-table-divider > :first-child > tr:not(:first-child),
+.uk-list-divider > :nth-child(n + 2) {
+  border-top-color: var(--rt-border);
+}
+
+.uk-alert-warning {
+  background: var(--rt-warning-bg);
+  color: var(--rt-warning-text);
+  border: 1px solid var(--rt-warning-border);
+}
+
+.uk-alert-warning strong {
+  color: var(--rt-warning-text);
+}
+
+.rt-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+.rt-sidebar {
+  background: var(--rt-sidebar);
+  border-right: 1px solid var(--rt-border);
+  padding: 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rt-main {
+  padding: 1.75rem 2rem;
+  overflow-y: auto;
+}
+
+.rt-card {
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.rt-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  color: var(--rt-text);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.rt-nav-link:hover,
+.rt-nav-link.active {
+  background: var(--rt-surface);
+  color: var(--rt-accent);
+  text-decoration: none;
+}
+
+.rt-badge-soon {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--rt-border);
+  color: var(--rt-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
