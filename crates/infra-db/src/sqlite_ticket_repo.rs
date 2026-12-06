@@ -1,7 +1,8 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use core_domain::entities::ticket::{
-    KanbanColumn, Priority, StatusCategory, Ticket, TicketType, TimeCategory, TimeEntry,
+    DependencyType, KanbanColumn, Priority, StatusCategory, TaskDependency, Ticket, TicketType,
+    TimeCategory, TimeEntry,
 };
 use core_domain::error::{DomainError, DomainResult};
 use core_domain::ports::repositories::TicketRepository;
@@ -323,5 +324,66 @@ impl TicketRepository for SqliteTicketRepository {
                 })
             })
             .collect()
+    }
+
+    async fn list_dependencies(&self, project_id: Uuid) -> DomainResult<Vec<TaskDependency>> {
+        let rows = sqlx::query(
+            "SELECT d.* FROM task_dependencies d
+             INNER JOIN tickets t ON t.id = d.predecessor_id
+             WHERE t.project_id = ? AND t.deleted_at IS NULL",
+        )
+        .bind(project_id.to_string())
+        .fetch_all(&self.pool)
+        .await
+        .map_err(Self::err)?;
+
+        rows.iter()
+            .map(|row| {
+                let dt: String = row.get("dependency_type");
+                Ok(TaskDependency {
+                    id: Self::parse_uuid(&row.get::<String, _>("id"))?,
+                    predecessor_id: Self::parse_uuid(&row.get::<String, _>("predecessor_id"))?,
+                    successor_id: Self::parse_uuid(&row.get::<String, _>("successor_id"))?,
+                    dependency_type: match dt.as_str() {
+                        "SS" => DependencyType::SS,
+                        "FF" => DependencyType::FF,
+                        "SF" => DependencyType::SF,
+                        _ => DependencyType::FS,
+                    },
+                    lag_minutes: row.get("lag_minutes"),
+                })
+            })
+            .collect()
+    }
+
+    async fn create_dependency(&self, dep: &TaskDependency) -> DomainResult<TaskDependency> {
+        let dt = match dep.dependency_type {
+            DependencyType::FS => "FS",
+            DependencyType::SS => "SS",
+            DependencyType::FF => "FF",
+            DependencyType::SF => "SF",
+        };
+        sqlx::query(
+            "INSERT INTO task_dependencies (id, predecessor_id, successor_id, dependency_type, lag_minutes)
+             VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(dep.id.to_string())
+        .bind(dep.predecessor_id.to_string())
+        .bind(dep.successor_id.to_string())
+        .bind(dt)
+        .bind(dep.lag_minutes)
+        .execute(&self.pool)
+        .await
+        .map_err(Self::err)?;
+        Ok(dep.clone())
+    }
+
+    async fn delete_dependency(&self, id: Uuid) -> DomainResult<()> {
+        sqlx::query("DELETE FROM task_dependencies WHERE id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await
+            .map_err(Self::err)?;
+        Ok(())
     }
 }

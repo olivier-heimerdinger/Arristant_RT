@@ -3,6 +3,7 @@
 //! Orchestre les entités de `core-domain` et les Ports sans connaître
 //! les détails d'implémentation (Tauri, Axum, SQLite, PostgreSQL, etc.).
 
+pub mod gantt;
 pub mod health;
 pub mod notes;
 pub mod projects;

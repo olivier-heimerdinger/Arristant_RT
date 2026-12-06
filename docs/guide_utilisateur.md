@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.5.0` (Sprint 4 — Base Documentaire & Recherche Full-Text Meilisearch / Cmd+K)  
+> **Version du document** : `0.6.0` (Sprint 5 — Planification MS Project / Gantt, Dépendances & Chemin Critique)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -73,9 +73,12 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
    - Consultez le **Sommaire automatique** généré en temps réel depuis vos titres `#`, `##`, `###`.
    - Exportez n'importe quelle page en fichier **`.md`** en 1 clic, ou déclenchez une **Réindexation Meilisearch** manuelle si besoin.
 
-### 3.4. Planification Projet — Vue MS Project / Gantt *(Sprint 5)*
-- Lecture et édition directe des tâches sur la frise chronologique (jour / semaine / mois).
-- Création de **jalons**, liaison de **dépendances** (FS/SS/FF) et lecture du **chemin critique**.
+### 3.4. Planification Projet — Vue MS Project / Gantt *(Disponible — Sprint 5)*
+Cliquez sur **Planification (Gantt)** dans la barre latérale gauche :
+1. **Synchronisation directe avec les Tickets** : toutes les tâches affichées dans le Gantt proviennent directement de vos tickets Kanban (pas de double saisie). Modifier une date de début, une date de fin ou un pourcentage d'avancement met à jour le ticket en temps réel.
+2. **Échelles temporelles** : basculez entre **2 semaines**, **1 mois** et **Trimestre**.
+3. **Jalons (Milestones)** : utilisez la barre **◆ Ajouter un jalon** pour poser une date clé (affichée en losange doré sur la frise).
+4. **Dépendances & Chemin Critique** : liez deux tâches en bas de page (**FS** Fin→Début, **SS** Début→Début, **FF** Fin→Fin, **SF** Début→Fin). Le moteur détecte automatiquement les **boucles circulaires** (bloquées), met en évidence le **chemin critique** en rouge et affiche un bandeau d'alerte en cas de **conflit de dates**.
 
 ### 3.5. Dictée Vocale & Assistant IA *(Sprint 6)*
 - Choix du moteur de dictée auto-hébergé (**Whisper** ou **Sherpa-ONNX / Vosk**).

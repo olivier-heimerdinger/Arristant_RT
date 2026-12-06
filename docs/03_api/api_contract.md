@@ -95,3 +95,13 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | :--- | :--- | :--- |
 | Recherche globale multi-entités | `GET /api/v1/search?q={terme}&entity_type={note\|doc\|ticket}` | `invoke("search_all", { query })` |
 | Reconstruire l'index complet | `POST /api/v1/search/reindex` | `invoke("reindex_search")` |
+
+---
+
+## 6. Planification Projet (MS Project / Gantt)
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Charger le planning (tâches, dépendances, chemin critique, conflits) | `GET /api/v1/gantt?project_id={id}` | `invoke("get_gantt_schedule", { projectId })` |
+| Créer une dépendance (`FS / SS / FF / SF`) | `POST /api/v1/gantt/dependencies` | `invoke("create_task_dependency", { input })` |
+| Supprimer une dépendance | `DELETE /api/v1/gantt/dependencies/{id}` | `invoke("delete_task_dependency", { id })` |

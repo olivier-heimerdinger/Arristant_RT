@@ -34,9 +34,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P4-03** : Palette de recherche globale (`Cmd+K` / `Ctrl+K`) avec facettes et aperçus d'extraits.
 
 ## Phase 5 — Planification MS Project / Gantt (Sprint 5)
-- [ ] **P5-01** : Moteur Rust de planification (dépendances FS/SS/FF/SF, détection de cycles, calcul du chemin critique).
-- [ ] **P5-02** : Vue Gantt interactive (échelles temporelles, drag & drop de durées, jalons, liens visuels).
-- [ ] **P5-03** : Synchronisation temps réel Gantt ↔ Kanban ↔ Tickets.
+- [x] **P5-01** : Moteur Rust de planification (`GanttService` : dépendances FS/SS/FF/SF, détection de cycles DFS, calcul du chemin critique CPM, détection de conflits).
+- [x] **P5-02** : Vue Gantt interactive (`/gantt` : échelles 2 sem / 1 mois / Trimestre, édition directe dates & avancement, jalons, dépendances, chemin critique).
+- [x] **P5-03** : Synchronisation temps réel Gantt ↔ Kanban ↔ Tickets (modèle unifié).
 
 ## Phase 6 — Dictée Vocale & Assistant IA (Sprint 6)
 - [ ] **P6-01** : Module d'enregistrement audio + port `SpeechToText` (**Whisper** + concurrent auto-hébergé **Sherpa-ONNX / Vosk**).
@@ -53,3 +53,4 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 ## Post-Sprints — Améliorations & Retours Recette (Grand Testeur)
 - [ ] **REC-01** : Rendre les **tickets archivés visibles et retrouvables** (filtre « Afficher les archives » ou vue dédiée Archives avec statut visuel « Archivé » et possibilité de restaurer un ticket).
 - [ ] **REC-02** : Passe de finitions visuelles globales (ergonomie, espacements, libellés explicites comme `Clé / Préfixe (ex: INFRA)`).
+- [ ] **REC-03** : Pouvoir **ajouter directement une tâche** depuis le diagramme de Gantt (`/gantt`), en plus de l'ajout de jalon.

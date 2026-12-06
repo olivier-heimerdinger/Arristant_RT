@@ -53,3 +53,10 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : `MeilisearchAdapter`, `TantivySearchAdapter`, `SearchService`, routes `/api/v1/search` & `/api/v1/search/reindex`, commandes IPC Tauri 2.
   - Frontend SvelteKit : `CommandSearch.svelte` (`⌘K` / `Ctrl+K`), vue `/docs` (sommaire automatique, export `.md`, réindexation).
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.5.0), `important/done/20261206_Sprint4_Documentation_Recherche.md`.
+
+### Sprint 5 — Planification Projet MS Project / Gantt (`feature/sprint-5-gantt`)
+- **Action** : Implémentation du moteur Gantt/CPM (dépendances FS/SS/FF/SF, détection de cycles, chemin critique, conflits) et de la vue interactive `/gantt` synchronisée avec les tickets Kanban.
+- **Livrables** :
+  - Backend Rust : `GanttService` (`gantt.rs`), persistance `task_dependencies` SQLite/PostgreSQL, routes `/api/v1/gantt` et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `cpm.ts` (+ tests Vitest `cpm.test.ts`), `GanttRepositoryFacade`, vue `/gantt`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.6.0), `important/done/20261206_Sprint5_Planification_Gantt.md`.
