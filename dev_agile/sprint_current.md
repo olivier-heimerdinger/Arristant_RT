@@ -1,17 +1,17 @@
-# Sprint Actif — Sprint 7 Terminé (Release Candidate v1.0.0 sur `develop`)
+# Sprint Actif — Sprint 8 Terminé (Production Traefik + Authelia) → Préparation Sprint 9
 
-## Bilan Complet (Phases 0 à 7 + Retours Recette)
-Toutes les fonctionnalités cœur d'**Assistant R.T.** sont livrées, testées (`12/12` Vitest + build SvelteKit + backend Rust dual), documentées et poussées sur `origin/develop` :
+## Objectif du Sprint 8 (Terminé — Poussé sur `develop`)
+Permettre le déploiement souverain d'**Assistant R.T.** sur un serveur Docker derrière **Traefik (TLS)** et **Authelia (`ForwardAuth`)** avec un conteneur applicatif tout-en-un et isolation réseau stricte.
 
-- [x] **Phase 0** : Cadrage, ADR `0001`–`0004`, modèle de données unifié SQLite/PostgreSQL.
-- [x] **Sprint 1** : Workspace Rust hexagonal, double runtime Tauri 2 + Axum, frontend SvelteKit + UIkit, stack Podman.
-- [x] **Sprint 2** : Notes type OneNote (Carnets → Sections colorées → Pages/Sous-pages, révisions) & Éditeur Hybride WYSIWYG / Split / Markdown.
-- [x] **Sprint 3** : Ticketing rapide (`{KEY}-N`, templates), Kanban drag & drop, limites WIP, temps passés, lien Note → Ticket.
-- [x] **Sprint 4** : Base Documentaire `/docs`, Meilisearch HTTP + moteur embarqué Rust, palette globale `Cmd+K`.
-- [x] **Sprint 5** : Planification MS Project / Gantt, dépendances FS/SS/FF/SF, détection cycles & conflits, chemin critique CPM.
-- [x] **Sprint 6** : Dictée vocale auto-hébergée (Whisper / Vosk + live navigateur) & Assistant IA (Ollama / OpenAI / Anthropic).
-- [x] **Sprint 7A & 7B** : URLs, Images (coller & fichier), SVG sanitisés, Exports `MD / HTML / PDF`, Dashboard R.T. + Rapports de temps MD/CSV, Archives Kanban (**REC-01**), + Tâche Gantt (**REC-03**), Colonnes rétractables (**REC-04**).
+### DONE (Sprint 8)
+- [x] **P8-01** : Service statique SvelteKit depuis `apps/server` (`ServeDir` + fallback `index.html`) et URL API relative `/api/v1` en production (zéro CORS).
+- [x] **P8-02** : Middleware `forward_auth_middleware` dans Axum (`AUTH_MODE=forward_auth`, lecture `Remote-User`/`Remote-Name`/`Remote-Email`/`Remote-Groups`), endpoint `GET /api/v1/auth/me` et affichage utilisateur dans la sidebar.
+- [x] **P8-03** : `infra/Containerfile.prod`, `infra/compose.prod.yml` (labels Traefik + middleware Authelia + réseau `web` + réseau `internal`), `infra/.env.prod.example`.
+- [x] **P8-04** : ADR-0005, `docs/04_deploiement/production_traefik_authelia.md`, `important/done/20261206_Sprint8_Traefik_Authelia_Prod.md`.
 
-## Prochaines étapes (selon recette Grand Testeur)
-- [ ] Recette globale sur `develop` et ajustements visuels (**REC-02**).
-- [ ] Merge `develop` → `main` et tag `v1.0.0` après votre feu vert.
+---
+
+## Prochain Sprint — Sprint 9 : Multi-Utilisateur & Espace Invité Isolé
+- [ ] **P9-01** : Tables `workspaces` / `workspace_members` liées à `Remote-User` (Authelia) + création automatique d'un espace personnel isolé pour chaque nouvel invité connecté.
+- [ ] **P9-02** : Cloisonnement complet (`workspace_id`) sur Projets, Carnets, Pages, Tickets, Gantt et Recherche (Meilisearch / Tantivy).
+- [ ] **P9-03** : Sélecteur d'espace et gestion des invitations / rôles (Admin R.T. vs Invité).

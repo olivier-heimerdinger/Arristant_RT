@@ -3,10 +3,12 @@
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import CommandSearch from '$lib/components/CommandSearch.svelte';
+  import { createTransportClient, type AuthUser } from '$lib/transport/client';
 
   let { children } = $props();
   let searchOpen = $state(false);
   let sidebarCollapsed = $state(false);
+  let currentUser = $state<AuthUser | null>(null);
 
   const SIDEBAR_KEY = 'assistant_rt_sidebar_collapsed';
 
@@ -35,6 +37,16 @@
     } catch {
       // ignore
     }
+
+    const client = createTransportClient();
+    client
+      .getAuthMe()
+      .then((u) => {
+        currentUser = u;
+      })
+      .catch(() => {
+        currentUser = null;
+      });
 
     const onKeydown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -96,8 +108,18 @@
         {/each}
       </nav>
 
-      <div style="margin-top: auto; font-size: 0.75rem; color: var(--rt-muted);">
-        v1.0.0 — Assistant R.T.
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.75rem; color: var(--rt-muted);">
+        {#if currentUser}
+          <div style="padding: 0.45rem 0.6rem; border: 1px solid var(--rt-border); border-radius: 6px; background: var(--rt-surface);">
+            <strong style="font-size: 0.8rem;">
+              {currentUser.display_name ?? currentUser.username}
+            </strong>
+            <div style="font-size: 0.72rem; color: var(--rt-muted);">
+              {currentUser.authenticated ? `Authelia (${currentUser.username})` : 'Session locale'}
+            </div>
+          </div>
+        {/if}
+        <div>v1.0.0 — Assistant R.T.</div>
       </div>
     </aside>
   {/if}
