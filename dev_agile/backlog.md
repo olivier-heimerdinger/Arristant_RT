@@ -24,9 +24,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P2-03** : Sauvegarde automatique, historique de révisions (`page_revisions`) et restauration en 1 clic.
 
 ## Phase 3 — Ticketing Rapide & Vue Kanban (Sprint 3)
-- [ ] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates, priorités, tags, temps passé).
-- [ ] **P3-02** : Vue Kanban interactive (colonnes personnalisables, drag & drop, limites WIP, filtres).
-- [ ] **P3-03** : Création rapide de ticket par raccourci clavier et conversion 1-clic depuis une note.
+- [x] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates, priorités, tags, temps passé).
+- [x] **P3-02** : Vue Kanban interactive (colonnes personnalisables, drag & drop, limites WIP, filtres).
+- [x] **P3-03** : Création rapide de ticket et conversion 1-clic depuis une note (`source_page_id`).
 
 ## Phase 4 — Base Documentaire & Recherche Full-Text (Sprint 4)
 - [ ] **P4-01** : Espace Documentation structuré (table des matières, navigation arborescente, export Markdown/PDF).
@@ -47,3 +47,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [ ] **P7-01** : Dashboard R.T. consolidé (priorités, jalons, retards, activité récente).
 - [ ] **P7-02** : Génération de rapports de temps (dev / support / architecture) exportables.
 - [ ] **P7-03** : Tests E2E complets (Desktop + Webservice), audit qualité et finalisation `docs/guide_utilisateur.md`.
+
+---
+
+## Post-Sprints — Améliorations & Retours Recette (Grand Testeur)
+- [ ] **REC-01** : Rendre les **tickets archivés visibles et retrouvables** (filtre « Afficher les archives » ou vue dédiée Archives avec statut visuel « Archivé » et possibilité de restaurer un ticket).
+- [ ] **REC-02** : Passe de finitions visuelles globales (ergonomie, espacements, libellés explicites comme `Clé / Préfixe (ex: INFRA)`).

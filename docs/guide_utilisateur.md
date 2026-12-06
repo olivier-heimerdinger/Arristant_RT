@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.3.0` (Sprint 2 — Système de Notes OneNote & Éditeur Hybride WYSIWYG / Markdown)  
+> **Version du document** : `0.4.0` (Sprint 3 — Ticketing Rapide, Vue Kanban & Temps Passés)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -55,10 +55,13 @@ Cliquez sur **Notes (OneNote)** dans la barre latérale gauche :
    - Cliquez sur **Révision** pour créer un point de restauration, puis ouvrez **Historique (N)** pour consulter et restaurer une version antérieure en 1 clic.
    - Si le backend Rust n'est pas démarré, l'interface bascule automatiquement en **Mode Local** (persistance navigateur) pour vous permettre de tester sans friction.
 
-### 3.2. Ticketing Rapide & Vue Kanban *(Sprint 3)*
-- Création express d'un ticket à partir d'un raccourci clavier ou d'un modèle (*Bug, Feature, Support, Dette Technique*).
-- Déplacement des cartes sur le tableau **Kanban**, filtres multi-critères et limites WIP.
-- Conversion d'une note en ticket en 1 clic.
+### 3.2. Ticketing Rapide & Vue Kanban *(Disponible — Sprint 3)*
+Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
+1. **Tableau Kanban multi-projets** : sélectionnez un projet en haut à droite. Ses 5 colonnes standards (*Backlog, À faire, En cours, Revue, Terminé*) sont créées automatiquement, et vous pouvez ajouter des colonnes personnalisées.
+2. **Création rapide & Modèles** : cliquez sur **+ Nouveau Ticket**, choisissez éventuellement un modèle (*Bug / Incident*, *Fonctionnalité*, *Support Technique*, *Dette Technique*) et rédigez le ticket avec l'éditeur hybride **WYSIWYG / Split / Markdown**. Le code ticket (`INFRA-1`, `INFRA-2`…) est généré automatiquement.
+3. **Glisser-déposer & Limites WIP** : déplacez une carte d'une colonne à l'autre par drag & drop ; si une colonne dépasse sa limite WIP, son compteur passe en rouge. Déposer un ticket dans *Terminé* passe automatiquement son avancement à `100%`.
+4. **Détail & Temps passés** : cliquez sur une carte pour modifier son contenu, sa priorité, son avancement et enregistrer vos temps de **Développement**, **Support**, **Architecture**, **Réunion** ou **Documentation**.
+5. **Conversion Note → Ticket en 1 clic** : depuis **Notes (OneNote)**, cliquez sur **→ Ticket Kanban** pour transformer instantanément la note affichée en ticket lié à la page d'origine.
 
 ### 3.3. Base Documentaire & Recherche Globale (`Cmd+K`) *(Sprint 4)*
 - Organisation de la documentation technique par projet/domaine.

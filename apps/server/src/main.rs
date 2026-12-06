@@ -11,6 +11,9 @@ use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
 };
 use core_application::projects::{CreateProjectInput, ProjectService};
+use core_application::tickets::{
+    CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
+};
 use core_domain::error::DomainError;
 use serde::Deserialize;
 use serde_json::json;
@@ -23,6 +26,7 @@ use uuid::Uuid;
 struct AppState {
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
+    ticket_service: Arc<TicketService>,
     health: SystemHealth,
 }
 
@@ -164,6 +168,83 @@ async fn list_page_revisions(
     Ok(Json(json!(items)))
 }
 
+// --- Ticketing, Kanban & Temps passés ---
+#[derive(Deserialize)]
+struct ProjectQuery {
+    project_id: Uuid,
+}
+
+async fn list_kanban_columns(
+    State(state): State<AppState>,
+    Query(q): Query<ProjectQuery>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let cols = state
+        .ticket_service
+        .ensure_and_list_columns(q.project_id)
+        .await
+        .map_err(ApiError)?;
+    Ok(Json(json!(cols)))
+}
+
+async fn create_kanban_column(
+    State(state): State<AppState>,
+    Json(input): Json<CreateColumnInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let col = state.ticket_service.create_column(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(col))))
+}
+
+async fn list_tickets(
+    State(state): State<AppState>,
+    Query(q): Query<ProjectQuery>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state.ticket_service.list_tickets(q.project_id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn create_ticket(
+    State(state): State<AppState>,
+    Json(input): Json<CreateTicketInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let item = state.ticket_service.create_ticket(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(item))))
+}
+
+async fn update_ticket(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UpdateTicketInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let item = state.ticket_service.update_ticket(id, input).await.map_err(ApiError)?;
+    Ok(Json(json!(item)))
+}
+
+async fn delete_ticket(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.ticket_service.delete_ticket(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn list_time_entries(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state.ticket_service.list_time_entries(id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn log_time(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(mut input): Json<LogTimeInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    input.ticket_id = id;
+    let entry = state.ticket_service.log_time(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(entry))))
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -192,8 +273,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ai_provider = std::env::var("AI_PROVIDER").unwrap_or_else(|_| "ollama (local)".into());
 
     let state = AppState {
-        project_service: Arc::new(ProjectService::new(repos.projects)),
+        project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
+        ticket_service: Arc::new(TicketService::new(repos.tickets, repos.projects)),
         health: SystemHealth::ok(
             "webservice (axum)",
             repos.engine_name,
@@ -220,6 +302,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/pages", get(list_pages).post(create_page))
         .route("/api/v1/pages/{id}", patch(update_page).delete(delete_page))
         .route("/api/v1/pages/{id}/revisions", get(list_page_revisions))
+        .route("/api/v1/kanban/columns", get(list_kanban_columns).post(create_kanban_column))
+        .route("/api/v1/tickets", get(list_tickets).post(create_ticket))
+        .route("/api/v1/tickets/{id}", patch(update_ticket).delete(delete_ticket))
+        .route("/api/v1/tickets/{id}/time", get(list_time_entries).post(log_time))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());

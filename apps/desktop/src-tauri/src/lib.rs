@@ -5,14 +5,19 @@ use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
 };
 use core_application::projects::{CreateProjectInput, ProjectService};
+use core_application::tickets::{
+    CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
+};
 use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
+use core_domain::entities::ticket::{KanbanColumn, Ticket, TimeEntry};
 use tauri::State;
 use uuid::Uuid;
 
 struct DesktopState {
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
+    ticket_service: Arc<TicketService>,
     health: SystemHealth,
 }
 
@@ -113,6 +118,72 @@ async fn list_page_revisions(
     state.note_service.list_revisions(page_id).await.map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn list_kanban_columns(
+    state: State<'_, DesktopState>,
+    project_id: Uuid,
+) -> Result<Vec<KanbanColumn>, String> {
+    state
+        .ticket_service
+        .ensure_and_list_columns(project_id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_kanban_column(
+    state: State<'_, DesktopState>,
+    input: CreateColumnInput,
+) -> Result<KanbanColumn, String> {
+    state.ticket_service.create_column(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_tickets(
+    state: State<'_, DesktopState>,
+    project_id: Uuid,
+) -> Result<Vec<Ticket>, String> {
+    state.ticket_service.list_tickets(project_id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_ticket(
+    state: State<'_, DesktopState>,
+    input: CreateTicketInput,
+) -> Result<Ticket, String> {
+    state.ticket_service.create_ticket(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn update_ticket(
+    state: State<'_, DesktopState>,
+    id: Uuid,
+    input: UpdateTicketInput,
+) -> Result<Ticket, String> {
+    state.ticket_service.update_ticket(id, input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_ticket(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.ticket_service.delete_ticket(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_time_entries(
+    state: State<'_, DesktopState>,
+    ticket_id: Uuid,
+) -> Result<Vec<TimeEntry>, String> {
+    state.ticket_service.list_time_entries(ticket_id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn log_time(
+    state: State<'_, DesktopState>,
+    input: LogTimeInput,
+) -> Result<TimeEntry, String> {
+    state.ticket_service.log_time(input).await.map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let rt = tokio::runtime::Runtime::new().expect("Impossible d'initialiser le runtime Tokio");
@@ -124,8 +195,9 @@ pub fn run() {
         .expect("Impossible de connecter la base SQLite locale");
 
     let state = DesktopState {
-        project_service: Arc::new(ProjectService::new(repos.projects)),
+        project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
+        ticket_service: Arc::new(TicketService::new(repos.tickets, repos.projects)),
         health: SystemHealth::ok(
             "desktop (tauri 2)",
             "sqlite",
@@ -153,7 +225,15 @@ pub fn run() {
             create_page,
             update_page,
             delete_page,
-            list_page_revisions
+            list_page_revisions,
+            list_kanban_columns,
+            create_kanban_column,
+            list_tickets,
+            create_ticket,
+            update_ticket,
+            delete_ticket,
+            list_time_entries,
+            log_time
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement d'Assistant R.T. Desktop");

@@ -37,3 +37,12 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : `NoteRepository`, `NoteService`, `SqliteNoteRepository`, `PostgresNoteRepository`, routes REST Axum et commandes IPC Tauri 2.
   - Frontend SvelteKit : `markdown.ts` (+ tests Vitest), `HybridEditor.svelte`, `NotesRepositoryFacade` (dual Rust/LocalStorage), vue `/notes` 3 colonnes.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.3.0), `important/done/20261205_Sprint2_Notes_Editeur_Hybride.md`.
+
+## 2026-12-06
+
+### Sprint 3 — Ticketing Rapide, Vue Kanban & Temps passés (`feature/sprint-3-ticketing-kanban`)
+- **Action** : Implémentation de bout en bout du Ticketing (numérotation `{KEY}-N`, templates, éditeur hybride), de la vue Kanban interactive (drag & drop, WIP, filtres), du suivi des temps passés et de la conversion Note → Ticket.
+- **Livrables** :
+  - Backend Rust : `TicketRepository`, `TicketService`, `SqliteTicketRepository`, `PostgresTicketRepository`, routes Axum et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `TicketsRepositoryFacade`, `templates.ts`, vue `/kanban`, bouton `→ Ticket Kanban` dans `/notes`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.4.0), `important/done/20261206_Sprint3_Ticketing_Kanban.md`.

@@ -2,17 +2,20 @@
 
 pub mod postgres_note_repo;
 pub mod postgres_repo;
+pub mod postgres_ticket_repo;
 pub mod sqlite_note_repo;
 pub mod sqlite_repo;
+pub mod sqlite_ticket_repo;
 
 use std::sync::Arc;
 
 use core_domain::error::{DomainError, DomainResult};
-use core_domain::ports::repositories::{NoteRepository, ProjectRepository};
+use core_domain::ports::repositories::{NoteRepository, ProjectRepository, TicketRepository};
 
 pub struct DatabaseRepositories {
     pub projects: Arc<dyn ProjectRepository>,
     pub notes: Arc<dyn NoteRepository>,
+    pub tickets: Arc<dyn TicketRepository>,
     pub engine_name: &'static str,
 }
 
@@ -23,7 +26,8 @@ pub async fn connect_repositories(database_url: &str) -> DomainResult<DatabaseRe
         let pool = project_repo.pool().clone();
         Ok(DatabaseRepositories {
             projects: Arc::new(project_repo),
-            notes: Arc::new(postgres_note_repo::PostgresNoteRepository::new(pool)),
+            notes: Arc::new(postgres_note_repo::PostgresNoteRepository::new(pool.clone())),
+            tickets: Arc::new(postgres_ticket_repo::PostgresTicketRepository::new(pool)),
             engine_name: "postgres",
         })
     } else if database_url.starts_with("sqlite:") {
@@ -31,7 +35,8 @@ pub async fn connect_repositories(database_url: &str) -> DomainResult<DatabaseRe
         let pool = project_repo.pool().clone();
         Ok(DatabaseRepositories {
             projects: Arc::new(project_repo),
-            notes: Arc::new(sqlite_note_repo::SqliteNoteRepository::new(pool)),
+            notes: Arc::new(sqlite_note_repo::SqliteNoteRepository::new(pool.clone())),
+            tickets: Arc::new(sqlite_ticket_repo::SqliteTicketRepository::new(pool)),
             engine_name: "sqlite",
         })
     } else {
@@ -41,7 +46,6 @@ pub async fn connect_repositories(database_url: &str) -> DomainResult<DatabaseRe
     }
 }
 
-/// Rétro-compatibilité Sprint 1.
 pub async fn connect_project_repository(database_url: &str) -> DomainResult<Arc<dyn ProjectRepository>> {
     Ok(connect_repositories(database_url).await?.projects)
 }
