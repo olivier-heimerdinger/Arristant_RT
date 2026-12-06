@@ -71,3 +71,18 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Modifier une page (autosave / révision) | `PATCH /api/v1/pages/{id}` | `invoke("update_page", { id, input })` |
 | Archiver une page | `DELETE /api/v1/pages/{id}` | `invoke("delete_page", { id })` |
 | Lister les révisions d'une page | `GET /api/v1/pages/{id}/revisions` | `invoke("list_page_revisions", { pageId })` |
+
+---
+
+## 4. Ticketing, Kanban & Temps passés
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Lister (ou initialiser) les colonnes Kanban | `GET /api/v1/kanban/columns?project_id={id}` | `invoke("list_kanban_columns", { projectId })` |
+| Créer une colonne Kanban | `POST /api/v1/kanban/columns` | `invoke("create_kanban_column", { input })` |
+| Lister les tickets d'un projet | `GET /api/v1/tickets?project_id={id}` | `invoke("list_tickets", { projectId })` |
+| Créer un ticket (numérotation `{KEY}-N`) | `POST /api/v1/tickets` | `invoke("create_ticket", { input })` |
+| Modifier / déplacer un ticket (Kanban/Gantt) | `PATCH /api/v1/tickets/{id}` | `invoke("update_ticket", { id, input })` |
+| Archiver un ticket | `DELETE /api/v1/tickets/{id}` | `invoke("delete_ticket", { id })` |
+| Lister les temps passés d'un ticket | `GET /api/v1/tickets/{id}/time` | `invoke("list_time_entries", { ticketId })` |
+| Enregistrer un temps passé | `POST /api/v1/tickets/{id}/time` | `invoke("log_time", { input })` |

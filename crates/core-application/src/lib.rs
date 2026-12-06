@@ -6,3 +6,4 @@
 pub mod health;
 pub mod notes;
 pub mod projects;
+pub mod tickets;

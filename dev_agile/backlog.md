@@ -24,9 +24,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P2-03** : Sauvegarde automatique, historique de révisions (`page_revisions`) et restauration en 1 clic.
 
 ## Phase 3 — Ticketing Rapide & Vue Kanban (Sprint 3)
-- [ ] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates, priorités, tags, temps passé).
-- [ ] **P3-02** : Vue Kanban interactive (colonnes personnalisables, drag & drop, limites WIP, filtres).
-- [ ] **P3-03** : Création rapide de ticket par raccourci clavier et conversion 1-clic depuis une note.
+- [x] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates, priorités, tags, temps passé).
+- [x] **P3-02** : Vue Kanban interactive (colonnes personnalisables, drag & drop, limites WIP, filtres).
+- [x] **P3-03** : Création rapide de ticket et conversion 1-clic depuis une note (`source_page_id`).
 
 ## Phase 4 — Base Documentaire & Recherche Full-Text (Sprint 4)
 - [ ] **P4-01** : Espace Documentation structuré (table des matières, navigation arborescente, export Markdown/PDF).

@@ -2,9 +2,11 @@
   import { onMount } from 'svelte';
   import HybridEditor from '$lib/components/HybridEditor.svelte';
   import { NotesRepositoryFacade } from '$lib/notes/store';
+  import { TicketsRepositoryFacade } from '$lib/tickets/store';
   import type { Notebook, Page, PageRevision, Section } from '$lib/transport/client';
 
   const store = new NotesRepositoryFacade();
+  const ticketStore = new TicketsRepositoryFacade();
 
   let notebooks = $state<Notebook[]>([]);
   let sections = $state<Section[]>([]);
@@ -165,6 +167,24 @@
     selectedPageId = pages.length > 0 ? pages[0].id : null;
   }
 
+  async function handleConvertToTicket() {
+    if (!selectedPage) return;
+    const projects = await ticketStore.listProjects();
+    if (projects.length === 0) {
+      saveStatus = 'Créez d’abord un projet dans le Tableau de bord';
+      return;
+    }
+    const created = await ticketStore.createTicket({
+      project_id: projects[0].id,
+      title: selectedPage.title,
+      description_md: selectedPage.content_md,
+      source_page_id: selectedPage.id,
+      ticket_type: 'task',
+      priority: 'medium'
+    });
+    saveStatus = `Ticket ${created.code} créé dans Kanban`;
+  }
+
   onMount(() => {
     void loadNotebooks();
   });
@@ -312,6 +332,14 @@
           aria-label="Titre de la page"
           style="font-size: 1.25rem; font-weight: 700;"
         />
+        <button
+          type="button"
+          class="uk-button uk-button-primary uk-button-small"
+          onclick={handleConvertToTicket}
+          title="Transformer cette note en ticket dans le Kanban"
+        >
+          → Ticket Kanban
+        </button>
         <button
           type="button"
           class="uk-button uk-button-default uk-button-small"

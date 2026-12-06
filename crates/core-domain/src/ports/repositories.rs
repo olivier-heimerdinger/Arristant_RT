@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 use crate::entities::note::{Notebook, Page, PageRevision, Section};
 use crate::entities::project::Project;
+use crate::entities::ticket::{KanbanColumn, Ticket, TimeEntry};
 use crate::error::DomainResult;
 
 /// Port de persistance des projets (implémenté par SQLite et PostgreSQL).
@@ -35,4 +36,21 @@ pub trait NoteRepository: Send + Sync {
 
     async fn create_revision(&self, revision: &PageRevision) -> DomainResult<PageRevision>;
     async fn list_revisions(&self, page_id: Uuid) -> DomainResult<Vec<PageRevision>>;
+}
+
+/// Port de persistance du Ticketing, du Kanban et du suivi des temps (SQLite & PostgreSQL).
+#[async_trait]
+pub trait TicketRepository: Send + Sync {
+    async fn list_columns(&self, project_id: Uuid) -> DomainResult<Vec<KanbanColumn>>;
+    async fn create_column(&self, column: &KanbanColumn) -> DomainResult<KanbanColumn>;
+
+    async fn list_tickets(&self, project_id: Uuid) -> DomainResult<Vec<Ticket>>;
+    async fn find_ticket(&self, id: Uuid) -> DomainResult<Option<Ticket>>;
+    async fn count_project_tickets(&self, project_id: Uuid) -> DomainResult<i64>;
+    async fn create_ticket(&self, ticket: &Ticket) -> DomainResult<Ticket>;
+    async fn update_ticket(&self, ticket: &Ticket) -> DomainResult<Ticket>;
+    async fn soft_delete_ticket(&self, id: Uuid) -> DomainResult<()>;
+
+    async fn create_time_entry(&self, entry: &TimeEntry) -> DomainResult<TimeEntry>;
+    async fn list_time_entries(&self, ticket_id: Uuid) -> DomainResult<Vec<TimeEntry>>;
 }

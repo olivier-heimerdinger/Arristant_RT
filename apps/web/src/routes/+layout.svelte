@@ -7,7 +7,7 @@
   const navItems = [
     { href: '/', label: 'Tableau de bord R.T.', badge: null },
     { href: '/notes', label: 'Notes (OneNote)', badge: null },
-    { href: '/#kanban', label: 'Tickets & Kanban', badge: 'Sprint 3' },
+    { href: '/kanban', label: 'Tickets & Kanban', badge: null },
     { href: '/#docs', label: 'Documentation & Cmd+K', badge: 'Sprint 4' },
     { href: '/#gantt', label: 'Planification (Gantt)', badge: 'Sprint 5' },
     { href: '/#ai', label: 'Dictée & Assistant IA', badge: 'Sprint 6' },
@@ -42,7 +42,7 @@
     </nav>
 
     <div style="margin-top: auto; font-size: 0.75rem; color: var(--rt-muted);">
-      v0.2.0 — Sprint 2 (Notes)
+      v0.3.0 — Sprint 3 (Kanban)
     </div>
   </aside>
 

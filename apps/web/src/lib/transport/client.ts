@@ -108,6 +108,92 @@ export interface UpdatePageInput {
   revision_summary?: string | null;
 }
 
+export type StatusCategory = 'todo' | 'in_progress' | 'done';
+export type TicketType = 'feature' | 'bug' | 'support' | 'tech_debt' | 'task' | 'milestone';
+export type Priority = 'low' | 'medium' | 'high' | 'critical';
+export type TimeCategory = 'dev' | 'support' | 'architecture' | 'meeting' | 'doc';
+
+export interface KanbanColumn {
+  id: string;
+  project_id: string;
+  name: string;
+  status_category: StatusCategory;
+  wip_limit: number | null;
+  position: number;
+}
+
+export interface Ticket {
+  id: string;
+  project_id: string;
+  code: string;
+  title: string;
+  description_md: string;
+  ticket_type: TicketType;
+  priority: Priority;
+  column_id: string;
+  kanban_position: number;
+  source_page_id: string | null;
+  start_date: string | null;
+  due_date: string | null;
+  estimated_minutes: number | null;
+  progress_percent: number;
+  is_milestone: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export interface TimeEntry {
+  id: string;
+  ticket_id: string;
+  category: TimeCategory;
+  duration_minutes: number;
+  note: string | null;
+  logged_at: string;
+}
+
+export interface CreateColumnInput {
+  project_id: string;
+  name: string;
+  status_category?: StatusCategory;
+  wip_limit?: number | null;
+}
+
+export interface CreateTicketInput {
+  project_id: string;
+  title: string;
+  description_md?: string;
+  ticket_type?: TicketType;
+  priority?: Priority;
+  column_id?: string | null;
+  source_page_id?: string | null;
+  start_date?: string | null;
+  due_date?: string | null;
+  estimated_minutes?: number | null;
+  is_milestone?: boolean;
+}
+
+export interface UpdateTicketInput {
+  title?: string;
+  description_md?: string;
+  ticket_type?: TicketType;
+  priority?: Priority;
+  column_id?: string;
+  kanban_position?: number;
+  start_date?: string | null;
+  due_date?: string | null;
+  estimated_minutes?: number | null;
+  progress_percent?: number;
+  is_milestone?: boolean;
+}
+
+export interface LogTimeInput {
+  ticket_id: string;
+  category: TimeCategory;
+  duration_minutes: number;
+  note?: string | null;
+}
+
 export interface TransportClient {
   readonly mode: 'tauri-ipc' | 'http-rest';
   getHealth(): Promise<SystemHealth>;
@@ -128,6 +214,15 @@ export interface TransportClient {
   updatePage(id: string, input: UpdatePageInput): Promise<Page>;
   deletePage(id: string): Promise<void>;
   listPageRevisions(pageId: string): Promise<PageRevision[]>;
+
+  listKanbanColumns(projectId: string): Promise<KanbanColumn[]>;
+  createKanbanColumn(input: CreateColumnInput): Promise<KanbanColumn>;
+  listTickets(projectId: string): Promise<Ticket[]>;
+  createTicket(input: CreateTicketInput): Promise<Ticket>;
+  updateTicket(id: string, input: UpdateTicketInput): Promise<Ticket>;
+  deleteTicket(id: string): Promise<void>;
+  listTimeEntries(ticketId: string): Promise<TimeEntry[]>;
+  logTime(input: LogTimeInput): Promise<TimeEntry>;
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
@@ -244,6 +339,56 @@ export class HttpTransportClient implements TransportClient {
   listPageRevisions(pageId: string): Promise<PageRevision[]> {
     return this.requestJson<PageRevision[]>(`/pages/${encodeURIComponent(pageId)}/revisions`);
   }
+
+  listKanbanColumns(projectId: string): Promise<KanbanColumn[]> {
+    return this.requestJson<KanbanColumn[]>(
+      `/kanban/columns?project_id=${encodeURIComponent(projectId)}`
+    );
+  }
+
+  createKanbanColumn(input: CreateColumnInput): Promise<KanbanColumn> {
+    return this.requestJson<KanbanColumn>('/kanban/columns', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  listTickets(projectId: string): Promise<Ticket[]> {
+    return this.requestJson<Ticket[]>(`/tickets?project_id=${encodeURIComponent(projectId)}`);
+  }
+
+  createTicket(input: CreateTicketInput): Promise<Ticket> {
+    return this.requestJson<Ticket>('/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  updateTicket(id: string, input: UpdateTicketInput): Promise<Ticket> {
+    return this.requestJson<Ticket>(`/tickets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  deleteTicket(id: string): Promise<void> {
+    return this.requestVoid(`/tickets/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  listTimeEntries(ticketId: string): Promise<TimeEntry[]> {
+    return this.requestJson<TimeEntry[]>(`/tickets/${encodeURIComponent(ticketId)}/time`);
+  }
+
+  logTime(input: LogTimeInput): Promise<TimeEntry> {
+    return this.requestJson<TimeEntry>(`/tickets/${encodeURIComponent(input.ticket_id)}/time`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
 }
 
 export class TauriTransportClient implements TransportClient {
@@ -309,6 +454,38 @@ export class TauriTransportClient implements TransportClient {
 
   listPageRevisions(pageId: string): Promise<PageRevision[]> {
     return this.invoke<PageRevision[]>('list_page_revisions', { pageId });
+  }
+
+  listKanbanColumns(projectId: string): Promise<KanbanColumn[]> {
+    return this.invoke<KanbanColumn[]>('list_kanban_columns', { projectId });
+  }
+
+  createKanbanColumn(input: CreateColumnInput): Promise<KanbanColumn> {
+    return this.invoke<KanbanColumn>('create_kanban_column', { input });
+  }
+
+  listTickets(projectId: string): Promise<Ticket[]> {
+    return this.invoke<Ticket[]>('list_tickets', { projectId });
+  }
+
+  createTicket(input: CreateTicketInput): Promise<Ticket> {
+    return this.invoke<Ticket>('create_ticket', { input });
+  }
+
+  updateTicket(id: string, input: UpdateTicketInput): Promise<Ticket> {
+    return this.invoke<Ticket>('update_ticket', { id, input });
+  }
+
+  deleteTicket(id: string): Promise<void> {
+    return this.invoke<void>('delete_ticket', { id });
+  }
+
+  listTimeEntries(ticketId: string): Promise<TimeEntry[]> {
+    return this.invoke<TimeEntry[]>('list_time_entries', { ticketId });
+  }
+
+  logTime(input: LogTimeInput): Promise<TimeEntry> {
+    return this.invoke<TimeEntry>('log_time', { input });
   }
 }
 
