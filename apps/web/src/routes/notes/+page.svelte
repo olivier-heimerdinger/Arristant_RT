@@ -20,7 +20,25 @@
   let backendMode = $state<'rust-backend' | 'browser-local'>('rust-backend');
   let saveStatus = $state('');
   let showRevisions = $state(false);
-  let hideLeftColumns = $state(false);
+  let hideNotebooksCol = $state(false);
+  let hidePagesCol = $state(false);
+
+  const COL_NB_KEY = 'assistant_rt_notes_hide_notebooks';
+  const COL_PG_KEY = 'assistant_rt_notes_hide_pages';
+
+  function toggleNotebooksCol() {
+    hideNotebooksCol = !hideNotebooksCol;
+    try {
+      localStorage.setItem(COL_NB_KEY, hideNotebooksCol ? '1' : '0');
+    } catch {}
+  }
+
+  function togglePagesCol() {
+    hidePagesCol = !hidePagesCol;
+    try {
+      localStorage.setItem(COL_PG_KEY, hidePagesCol ? '1' : '0');
+    } catch {}
+  }
 
   let newNotebookTitle = $state('');
   let newSectionTitle = $state('');
@@ -187,19 +205,38 @@
   }
 
   onMount(() => {
+    try {
+      hideNotebooksCol = localStorage.getItem(COL_NB_KEY) === '1';
+      hidePagesCol = localStorage.getItem(COL_PG_KEY) === '1';
+    } catch {}
     void loadNotebooks();
   });
 </script>
 
-<div class="onenote-layout" class:editor-focus={hideLeftColumns}>
-  {#if !hideLeftColumns}
+<div
+  class="onenote-layout"
+  style="grid-template-columns: {hideNotebooksCol ? '' : '230px '}{hidePagesCol ? '' : '230px '}1fr;"
+>
+  {#if !hideNotebooksCol}
   <!-- Colonne 1 : Carnets & Sections -->
   <section class="onenote-col rt-card" aria-label="Carnets et Sections">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.35rem;">
       <h2 style="margin: 0; font-size: 1rem;">Carnets</h2>
-      <span class="rt-badge-soon">
-        {backendMode === 'rust-backend' ? 'Backend Rust' : 'Mode Local'}
-      </span>
+      <div style="display: flex; align-items: center; gap: 0.3rem;">
+        <span class="rt-badge-soon">
+          {backendMode === 'rust-backend' ? 'Backend Rust' : 'Mode Local'}
+        </span>
+        <button
+          type="button"
+          class="uk-button uk-button-default uk-button-small"
+          style="padding: 0 0.45rem;"
+          onclick={toggleNotebooksCol}
+          title="Masquer la colonne Carnets & Sections"
+          aria-label="Masquer la colonne Carnets & Sections"
+        >
+          ◀
+        </button>
+      </div>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.5rem;">
@@ -256,19 +293,33 @@
       </form>
     {/if}
   </section>
+  {/if}
 
+  {#if !hidePagesCol}
   <!-- Colonne 2 : Pages & Sous-pages -->
   <section class="onenote-col rt-card" aria-label="Pages et Sous-pages">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem;">
       <h2 style="margin: 0; font-size: 1rem;">Pages</h2>
-      <button
-        type="button"
-        class="uk-button uk-button-primary uk-button-small"
-        disabled={!selectedSectionId}
-        onclick={() => handleAddPage(null)}
-      >
-        + Page
-      </button>
+      <div style="display: flex; align-items: center; gap: 0.3rem;">
+        <button
+          type="button"
+          class="uk-button uk-button-primary uk-button-small"
+          disabled={!selectedSectionId}
+          onclick={() => handleAddPage(null)}
+        >
+          + Page
+        </button>
+        <button
+          type="button"
+          class="uk-button uk-button-default uk-button-small"
+          style="padding: 0 0.45rem;"
+          onclick={togglePagesCol}
+          title="Masquer la colonne Pages"
+          aria-label="Masquer la colonne Pages"
+        >
+          ◀
+        </button>
+      </div>
     </div>
 
     <input
@@ -326,16 +377,33 @@
 
   <!-- Colonne 3 : Éditeur Hybride WYSIWYG / Split / Markdown -->
   <section class="onenote-editor-col" aria-label="Éditeur de note">
+    {#if hideNotebooksCol || hidePagesCol}
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+        {#if hideNotebooksCol}
+          <button
+            type="button"
+            class="uk-button uk-button-default uk-button-small"
+            style="white-space: nowrap;"
+            onclick={toggleNotebooksCol}
+          >
+            ▶ Carnets
+          </button>
+        {/if}
+        {#if hidePagesCol}
+          <button
+            type="button"
+            class="uk-button uk-button-default uk-button-small"
+            style="white-space: nowrap;"
+            onclick={togglePagesCol}
+          >
+            ▶ Pages
+          </button>
+        {/if}
+      </div>
+    {/if}
+
     {#if selectedPage}
       <div style="display: flex; align-items: center; gap: 0.5rem;">
-        <button
-          type="button"
-          class="uk-button uk-button-default uk-button-small"
-          onclick={() => (hideLeftColumns = !hideLeftColumns)}
-          title="Masquer ou afficher les colonnes Carnets et Pages"
-        >
-          {hideLeftColumns ? '▶ Carnets' : '◀ Plein écran'}
-        </button>
         <input
           class="uk-input"
           type="text"
