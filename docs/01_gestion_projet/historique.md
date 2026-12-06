@@ -68,3 +68,10 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Frontend SvelteKit : `drafts.ts` (+ tests Vitest `drafts.test.ts`), vue `/ai` (dictée live + audio serveur + prévisualisation `HybridEditor` + publication Kanban/Docs/Notes).
   - Infrastructure : variables `OLLAMA_*`, `WHISPER_*`, `VOSK_*` dans `infra/compose.yml` et `infra/.env.example`.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.7.0), `important/done/20261206_Sprint6_Dictee_Assistant_IA.md`.
+
+### Sprint 7A — Médias Riches (URLs, Images, SVG) & Exports MD / HTML / PDF (`feature/sprint-7-rich-media-exports`)
+- **Action** : Prise en charge prioritaire des besoins urgents sur l'éditeur hybride et le stockage de pièces jointes.
+- **Livrables** :
+  - Backend Rust : `POST /api/v1/attachments` et `GET /api/v1/attachments/{key}` via `BlobStorage` (`infra-storage`).
+  - Frontend SvelteKit : auto-link URLs + bouton `🔗 URL`, images par copier-coller (`⌘V`/`Ctrl+V`) et sélecteur de fichier, blocs ` ```svg ` sanitisés (`markdown.ts`), module `export.ts` (`MD`, `HTML` autonome, `PDF`) + tests Vitest.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.8.0), `important/done/20261206_Sprint7A_URLs_Images_SVG_Exports.md`.

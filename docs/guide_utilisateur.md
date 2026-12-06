@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.7.0` (Sprint 6 — Dictée Vocale Auto-hébergée & Assistant IA)  
+> **Version du document** : `0.8.0` (Sprint 7A — URLs, Images copier-coller/fichier, SVG & Exports MD / HTML / PDF)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -49,7 +49,11 @@ Cliquez sur **Notes (OneNote)** dans la barre latérale gauche :
    - **WYSIWYG** : édition directe enrichie.
    - **Split** *(mode par défaut)* : Markdown à gauche, aperçu enrichi en temps réel à droite.
    - **Markdown** : édition plein écran en Markdown canonique.
-   - Barre d'outils rapide : `H1`, `H2`, **Gras**, *Italique*, `Code`, Bloc de code, Liste, Checklist `☑ Tâche`, Citation.
+   - Barre d'outils rapide : `H1`, `H2`, **Gras**, *Italique*, `Code`, Bloc de code, Liste, Checklist `☑ Tâche`, Citation, **`🔗 URL`**, **`🖼️ Image / SVG`**, **`SVG`**.
+   - **URLs** : utilisez le bouton `🔗 URL` ou collez directement une adresse `https://...` (elle devient automatiquement cliquable).
+   - **Images (Copier-coller ou Fichier)** : faites simplement **`⌘V` / `Ctrl+V`** d'une capture d'écran dans l'éditeur ou cliquez sur **`🖼️ Image / SVG`** pour choisir un ou plusieurs fichiers (`PNG, JPG, WebP, GIF, SVG`). Les images sont enregistrées côté serveur (`/api/v1/attachments`) ou intégrées localement hors-ligne.
+   - **Intégration SVG** : importez un fichier `.svg` ou cliquez sur **`SVG`** pour insérer un bloc ```` ```svg ```` rendu et sanitisé en direct.
+   - **Exports 1-clic (`MD` / `HTML` / `PDF`)** : utilisez les boutons **`MD`**, **`HTML`** (page HTML5 autonome avec styles, images et SVG) et **`PDF`** (mise en page d'impression dédiée) directement dans la barre d'outils de l'éditeur.
 3. **Sauvegarde automatique & Révisions** :
    - Toute saisie est enregistrée automatiquement après une courte pause (indicateur `Sauvegardé à HH:MM`).
    - Cliquez sur **Révision** pour créer un point de restauration, puis ouvrez **Historique (N)** pour consulter et restaurer une version antérieure en 1 clic.

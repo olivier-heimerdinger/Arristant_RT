@@ -43,7 +43,8 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P6-02** : Adaptateurs IA multi-fournisseurs (`OllamaAiAdapter`, `OpenAiAdapter`, `AnthropicAdapter`) et `AiAssistantService`.
 - [x] **P6-03** : Atelier `/ai` avec prévisualisation dans `HybridEditor` et publication 1-clic vers Kanban, Documentation et Notes.
 
-## Phase 7 — Tableau de Bord R.T., Rapports & Release v1.0 (Sprint 7)
+## Phase 7 — Médias Riches, Exports, Dashboard R.T. & Release v1.0 (Sprint 7)
+- [x] **P7-URG (Lot 7A)** : URLs cliquables (bouton + auto-link), Images par **copier-coller (`⌘V`/`Ctrl+V`)** et **sélecteur de fichier** (`POST/GET /api/v1/attachments`), intégration **SVG sanitisé**, et **Exports 1-clic `MD` / `HTML` / `PDF`** dans `HybridEditor`.
 - [ ] **P7-01** : Dashboard R.T. consolidé (priorités, jalons, retards, activité récente).
 - [ ] **P7-02** : Génération de rapports de temps (dev / support / architecture) exportables.
 - [ ] **P7-03** : Tests E2E complets (Desktop + Webservice), audit qualité et finalisation `docs/guide_utilisateur.md`.

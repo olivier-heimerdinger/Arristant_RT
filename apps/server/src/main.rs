@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch};
 use axum::{Json, Router};
@@ -22,9 +22,11 @@ use core_domain::entities::common::EntityType;
 use core_domain::error::DomainError;
 use core_domain::ports::ai::AiProvider;
 use core_domain::ports::search::{SearchEngine, SearchQuery};
+use core_domain::ports::storage::BlobStorage;
 use core_domain::ports::stt::SpeechToText;
 use infra_ai::{AnthropicAdapter, OllamaAiAdapter, OpenAiAdapter};
 use infra_search::{MeilisearchAdapter, TantivySearchAdapter};
+use infra_storage::LocalFsStorage;
 use infra_stt::{SherpaVoskSttAdapter, WhisperSttAdapter};
 use serde::Deserialize;
 use serde_json::json;
@@ -41,6 +43,7 @@ struct AppState {
     gantt_service: Arc<GanttService>,
     search_service: Arc<SearchService>,
     ai_service: Arc<AiAssistantService>,
+    storage: Arc<dyn BlobStorage>,
     health: SystemHealth,
 }
 
@@ -356,6 +359,80 @@ async fn stt_transcribe(
     Ok(Json(json!(result)))
 }
 
+// --- Pièces jointes (Images PNG/JPG/WebP/GIF & SVG via BlobStorage) ---
+#[derive(Deserialize)]
+struct UploadAttachmentRequest {
+    filename: String,
+    mime_type: String,
+    data_base64: String,
+}
+
+fn sanitize_filename(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    if cleaned.is_empty() { "fichier.bin".to_string() } else { cleaned }
+}
+
+fn mime_from_key(key: &str) -> &'static str {
+    let lower = key.to_lowercase();
+    if lower.ends_with(".svg") {
+        "image/svg+xml"
+    } else if lower.ends_with(".png") {
+        "image/png"
+    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        "image/jpeg"
+    } else if lower.ends_with(".webp") {
+        "image/webp"
+    } else if lower.ends_with(".gif") {
+        "image/gif"
+    } else {
+        "application/octet-stream"
+    }
+}
+
+async fn upload_attachment(
+    State(state): State<AppState>,
+    Json(input): Json<UploadAttachmentRequest>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(input.data_base64.trim())
+        .map_err(|e| ApiError(DomainError::Validation(format!("Fichier base64 invalide : {e}"))))?;
+
+    let safe_name = sanitize_filename(&input.filename);
+    let key = format!("{}_{}", Uuid::now_v7(), safe_name);
+    state
+        .storage
+        .put(&key, &bytes, &input.mime_type)
+        .await
+        .map_err(ApiError)?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "key": key,
+            "filename": safe_name,
+            "mime_type": input.mime_type,
+            "url": format!("/api/v1/attachments/{key}")
+        })),
+    ))
+}
+
+async fn get_attachment(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+) -> Result<Response, ApiError> {
+    if key.contains("..") || key.contains('/') || key.contains('\\') {
+        return Err(ApiError(DomainError::Validation("Clé de pièce jointe invalide.".into())));
+    }
+    let bytes = state.storage.get(&key).await.map_err(|_| {
+        ApiError(DomainError::NotFound(format!("Pièce jointe '{key}' introuvable.")))
+    })?;
+    let mime = mime_from_key(&key);
+    Ok(([(header::CONTENT_TYPE, mime)], bytes).into_response())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -387,10 +464,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _ = search_service.reindex_all().await;
 
     let search_engine = search_service.engine_name();
+    let storage: Arc<dyn BlobStorage> = Arc::new(LocalFsStorage::new("./data/attachments"));
     let storage_backend = if std::env::var("RUSTFS_ENDPOINT").is_ok() {
         "rustfs (s3)"
     } else {
-        "local-fs"
+        storage.backend_name()
     };
     let ai_provider_impl: Arc<dyn AiProvider> = if let Ok(key) = std::env::var("OPENAI_API_KEY") {
         let model = std::env::var("OPENAI_MODEL").unwrap_or_else(|_| "gpt-4o-mini".into());
@@ -427,6 +505,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         gantt_service: Arc::new(GanttService::new(repos.tickets)),
         search_service,
         ai_service,
+        storage,
         health: SystemHealth::ok(
             "webservice (axum)",
             repos.engine_name,
@@ -464,6 +543,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/gantt/dependencies/{id}", delete(delete_task_dependency))
         .route("/api/v1/ai/generate", axum::routing::post(ai_generate))
         .route("/api/v1/stt/transcribe", axum::routing::post(stt_transcribe))
+        .route("/api/v1/attachments", axum::routing::post(upload_attachment))
+        .route("/api/v1/attachments/{key}", get(get_attachment))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());
