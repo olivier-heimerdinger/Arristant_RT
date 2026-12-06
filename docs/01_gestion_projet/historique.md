@@ -46,3 +46,10 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : `TicketRepository`, `TicketService`, `SqliteTicketRepository`, `PostgresTicketRepository`, routes Axum et commandes IPC Tauri 2.
   - Frontend SvelteKit : `TicketsRepositoryFacade`, `templates.ts`, vue `/kanban`, bouton `→ Ticket Kanban` dans `/notes`.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.4.0), `important/done/20261206_Sprint3_Ticketing_Kanban.md`.
+
+### Sprint 4 — Base Documentaire & Recherche Full-Text (`feature/sprint-4-docs-search`)
+- **Action** : Implémentation de la recherche full-text duale (Meilisearch HTTP + moteur embarqué Rust), indexation temps réel, palette globale `Cmd+K` et espace Documentation `/docs`.
+- **Livrables** :
+  - Backend Rust : `MeilisearchAdapter`, `TantivySearchAdapter`, `SearchService`, routes `/api/v1/search` & `/api/v1/search/reindex`, commandes IPC Tauri 2.
+  - Frontend SvelteKit : `CommandSearch.svelte` (`⌘K` / `Ctrl+K`), vue `/docs` (sommaire automatique, export `.md`, réindexation).
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.5.0), `important/done/20261206_Sprint4_Documentation_Recherche.md`.

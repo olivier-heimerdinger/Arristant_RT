@@ -5,12 +5,15 @@ use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
 };
 use core_application::projects::{CreateProjectInput, ProjectService};
+use core_application::search::SearchService;
 use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
 };
 use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
 use core_domain::entities::ticket::{KanbanColumn, Ticket, TimeEntry};
+use core_domain::ports::search::{SearchHit, SearchQuery};
+use infra_search::TantivySearchAdapter;
 use tauri::State;
 use uuid::Uuid;
 
@@ -18,6 +21,7 @@ struct DesktopState {
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
+    search_service: Arc<SearchService>,
     health: SystemHealth,
 }
 
@@ -184,6 +188,19 @@ async fn log_time(
     state.ticket_service.log_time(input).await.map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn search_all(
+    state: State<'_, DesktopState>,
+    query: SearchQuery,
+) -> Result<Vec<SearchHit>, String> {
+    state.search_service.search(query).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn reindex_search(state: State<'_, DesktopState>) -> Result<usize, String> {
+    state.search_service.reindex_all().await.map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let rt = tokio::runtime::Runtime::new().expect("Impossible d'initialiser le runtime Tokio");
@@ -194,10 +211,19 @@ pub fn run() {
         })
         .expect("Impossible de connecter la base SQLite locale");
 
+    let search_service = Arc::new(SearchService::new(
+        Arc::new(TantivySearchAdapter::new("./data/search_index")),
+        repos.projects.clone(),
+        repos.notes.clone(),
+        repos.tickets.clone(),
+    ));
+    let _ = rt.block_on(search_service.reindex_all());
+
     let state = DesktopState {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets, repos.projects)),
+        search_service,
         health: SystemHealth::ok(
             "desktop (tauri 2)",
             "sqlite",
@@ -233,7 +259,9 @@ pub fn run() {
             update_ticket,
             delete_ticket,
             list_time_entries,
-            log_time
+            log_time,
+            search_all,
+            reindex_search
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement d'Assistant R.T. Desktop");

@@ -11,10 +11,14 @@ use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
 };
 use core_application::projects::{CreateProjectInput, ProjectService};
+use core_application::search::SearchService;
 use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
 };
+use core_domain::entities::common::EntityType;
 use core_domain::error::DomainError;
+use core_domain::ports::search::{SearchEngine, SearchQuery};
+use infra_search::{MeilisearchAdapter, TantivySearchAdapter};
 use serde::Deserialize;
 use serde_json::json;
 use tower_http::cors::{Any, CorsLayer};
@@ -27,6 +31,7 @@ struct AppState {
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
+    search_service: Arc<SearchService>,
     health: SystemHealth,
 }
 
@@ -140,6 +145,7 @@ async fn create_page(
     Json(input): Json<CreatePageInput>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
     let item = state.note_service.create_page(input).await.map_err(ApiError)?;
+    let _ = state.search_service.index_page(&item).await;
     Ok((StatusCode::CREATED, Json(json!(item))))
 }
 
@@ -149,6 +155,7 @@ async fn update_page(
     Json(input): Json<UpdatePageInput>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let item = state.note_service.update_page(id, input).await.map_err(ApiError)?;
+    let _ = state.search_service.index_page(&item).await;
     Ok(Json(json!(item)))
 }
 
@@ -157,6 +164,7 @@ async fn delete_page(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     state.note_service.delete_page(id).await.map_err(ApiError)?;
+    let _ = state.search_service.delete_from_index(id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -207,6 +215,7 @@ async fn create_ticket(
     Json(input): Json<CreateTicketInput>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
     let item = state.ticket_service.create_ticket(input).await.map_err(ApiError)?;
+    let _ = state.search_service.index_ticket(&item).await;
     Ok((StatusCode::CREATED, Json(json!(item))))
 }
 
@@ -216,6 +225,7 @@ async fn update_ticket(
     Json(input): Json<UpdateTicketInput>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let item = state.ticket_service.update_ticket(id, input).await.map_err(ApiError)?;
+    let _ = state.search_service.index_ticket(&item).await;
     Ok(Json(json!(item)))
 }
 
@@ -224,6 +234,7 @@ async fn delete_ticket(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     state.ticket_service.delete_ticket(id).await.map_err(ApiError)?;
+    let _ = state.search_service.delete_from_index(id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -245,6 +256,45 @@ async fn log_time(
     Ok((StatusCode::CREATED, Json(json!(entry))))
 }
 
+// --- Recherche Full-Text (Meilisearch / Embarqué) ---
+#[derive(Deserialize)]
+struct SearchParams {
+    q: String,
+    entity_type: Option<String>,
+    project_id: Option<Uuid>,
+    limit: Option<usize>,
+}
+
+async fn search_all(
+    State(state): State<AppState>,
+    Query(params): Query<SearchParams>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let entity_types = params.entity_type.as_deref().map(|t| match t {
+        "note" => vec![EntityType::Note],
+        "doc" => vec![EntityType::Doc],
+        "ticket" => vec![EntityType::Ticket],
+        _ => Vec::new(),
+    });
+
+    let hits = state
+        .search_service
+        .search(SearchQuery {
+            query: params.q,
+            entity_types,
+            project_id: params.project_id,
+            limit: params.limit.unwrap_or(20),
+        })
+        .await
+        .map_err(ApiError)?;
+
+    Ok(Json(json!(hits)))
+}
+
+async fn reindex_search(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
+    let count = state.search_service.reindex_all().await.map_err(ApiError)?;
+    Ok(Json(json!({ "indexed": count, "engine": state.search_service.engine_name() })))
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -259,11 +309,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let repos = infra_db::connect_repositories(&database_url).await?;
-    let search_engine = if std::env::var("MEILISEARCH_URL").is_ok() {
-        "meilisearch (podman)"
+    let search_engine_impl: Arc<dyn SearchEngine> = if let Ok(meili_url) = std::env::var("MEILISEARCH_URL") {
+        let api_key = std::env::var("MEILISEARCH_API_KEY").ok();
+        let adapter = MeilisearchAdapter::new(meili_url, api_key);
+        adapter.configure_index().await;
+        Arc::new(adapter)
     } else {
-        "tantivy (embedded)"
+        Arc::new(TantivySearchAdapter::new("./data/search_index"))
     };
+    let search_service = Arc::new(SearchService::new(
+        search_engine_impl,
+        repos.projects.clone(),
+        repos.notes.clone(),
+        repos.tickets.clone(),
+    ));
+    let _ = search_service.reindex_all().await;
+
+    let search_engine = search_service.engine_name();
     let storage_backend = if std::env::var("RUSTFS_ENDPOINT").is_ok() {
         "rustfs (s3)"
     } else {
@@ -276,6 +338,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets, repos.projects)),
+        search_service,
         health: SystemHealth::ok(
             "webservice (axum)",
             repos.engine_name,
@@ -306,6 +369,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/tickets", get(list_tickets).post(create_ticket))
         .route("/api/v1/tickets/{id}", patch(update_ticket).delete(delete_ticket))
         .route("/api/v1/tickets/{id}/time", get(list_time_entries).post(log_time))
+        .route("/api/v1/search", get(search_all))
+        .route("/api/v1/search/reindex", axum::routing::post(reindex_search))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());

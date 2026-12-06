@@ -1,18 +1,32 @@
 <script lang="ts">
   import '../app.css';
+  import { onMount } from 'svelte';
   import { page } from '$app/stores';
+  import CommandSearch from '$lib/components/CommandSearch.svelte';
 
   let { children } = $props();
+  let searchOpen = $state(false);
 
   const navItems = [
     { href: '/', label: 'Tableau de bord R.T.', badge: null },
     { href: '/notes', label: 'Notes (OneNote)', badge: null },
     { href: '/kanban', label: 'Tickets & Kanban', badge: null },
-    { href: '/#docs', label: 'Documentation & Cmd+K', badge: 'Sprint 4' },
+    { href: '/docs', label: 'Documentation & Cmd+K', badge: null },
     { href: '/#gantt', label: 'Planification (Gantt)', badge: 'Sprint 5' },
     { href: '/#ai', label: 'Dictée & Assistant IA', badge: 'Sprint 6' },
     { href: '/settings', label: 'Paramètres & Moteurs', badge: null }
   ];
+
+  onMount(() => {
+    const onKeydown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchOpen = !searchOpen;
+      }
+    };
+    window.addEventListener('keydown', onKeydown);
+    return () => window.removeEventListener('keydown', onKeydown);
+  });
 </script>
 
 <div class="rt-shell">
@@ -25,6 +39,16 @@
         Poste de Pilotage Technique
       </div>
     </div>
+
+    <button
+      type="button"
+      class="uk-button uk-button-default uk-button-small"
+      style="display: flex; justify-content: space-between; align-items: center; width: 100%;"
+      onclick={() => (searchOpen = true)}
+    >
+      <span>Rechercher…</span>
+      <kbd style="font-size: 0.72rem; opacity: 0.8;">⌘K</kbd>
+    </button>
 
     <nav style="display: flex; flex-direction: column; gap: 0.25rem;">
       {#each navItems as item}
@@ -42,7 +66,7 @@
     </nav>
 
     <div style="margin-top: auto; font-size: 0.75rem; color: var(--rt-muted);">
-      v0.3.0 — Sprint 3 (Kanban)
+      v0.4.0 — Sprint 4 (Docs & Search)
     </div>
   </aside>
 
@@ -50,3 +74,5 @@
     {@render children()}
   </main>
 </div>
+
+<CommandSearch open={searchOpen} onclose={() => (searchOpen = false)} />

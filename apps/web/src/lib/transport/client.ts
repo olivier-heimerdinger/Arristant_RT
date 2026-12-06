@@ -194,6 +194,16 @@ export interface LogTimeInput {
   note?: string | null;
 }
 
+export type SearchEntityType = 'note' | 'doc' | 'ticket';
+
+export interface SearchHit {
+  id: string;
+  entity_type: SearchEntityType;
+  title: string;
+  snippet: string;
+  score: number;
+}
+
 export interface TransportClient {
   readonly mode: 'tauri-ipc' | 'http-rest';
   getHealth(): Promise<SystemHealth>;
@@ -223,6 +233,9 @@ export interface TransportClient {
   deleteTicket(id: string): Promise<void>;
   listTimeEntries(ticketId: string): Promise<TimeEntry[]>;
   logTime(input: LogTimeInput): Promise<TimeEntry>;
+
+  searchAll(query: string, entityType?: SearchEntityType | null): Promise<SearchHit[]>;
+  reindexSearch(): Promise<{ indexed: number; engine: string }>;
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
@@ -389,6 +402,18 @@ export class HttpTransportClient implements TransportClient {
       body: JSON.stringify(input)
     });
   }
+
+  searchAll(query: string, entityType?: SearchEntityType | null): Promise<SearchHit[]> {
+    const params = new URLSearchParams({ q: query });
+    if (entityType) params.set('entity_type', entityType);
+    return this.requestJson<SearchHit[]>(`/search?${params.toString()}`);
+  }
+
+  reindexSearch(): Promise<{ indexed: number; engine: string }> {
+    return this.requestJson<{ indexed: number; engine: string }>('/search/reindex', {
+      method: 'POST'
+    });
+  }
 }
 
 export class TauriTransportClient implements TransportClient {
@@ -486,6 +511,22 @@ export class TauriTransportClient implements TransportClient {
 
   logTime(input: LogTimeInput): Promise<TimeEntry> {
     return this.invoke<TimeEntry>('log_time', { input });
+  }
+
+  searchAll(query: string, entityType?: SearchEntityType | null): Promise<SearchHit[]> {
+    return this.invoke<SearchHit[]>('search_all', {
+      query: {
+        query,
+        entity_types: entityType ? [entityType] : null,
+        project_id: null,
+        limit: 20
+      }
+    });
+  }
+
+  async reindexSearch(): Promise<{ indexed: number; engine: string }> {
+    const indexed = await this.invoke<number>('reindex_search');
+    return { indexed, engine: 'tantivy (desktop-embedded)' };
   }
 }
 
