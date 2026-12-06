@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 axum.workspace = true
+base64.workspace = true
 core-application = { path = "../../crates/core-application" }
 core-domain = { path = "../../crates/core-domain" }
 infra-ai = { path = "../../crates/infra-ai" }

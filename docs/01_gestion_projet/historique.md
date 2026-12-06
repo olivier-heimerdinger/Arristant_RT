@@ -60,3 +60,11 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : `GanttService` (`gantt.rs`), persistance `task_dependencies` SQLite/PostgreSQL, routes `/api/v1/gantt` et commandes IPC Tauri 2.
   - Frontend SvelteKit : `cpm.ts` (+ tests Vitest `cpm.test.ts`), `GanttRepositoryFacade`, vue `/gantt`.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.6.0), `important/done/20261206_Sprint5_Planification_Gantt.md`.
+
+### Sprint 6 — Dictée Vocale Auto-hébergée & Assistant IA (`feature/sprint-6-voice-ai`)
+- **Action** : Implémentation des connecteurs IA (Ollama, OpenAI, Anthropic), STT auto-hébergés (Whisper/Speaches, Vosk/Sherpa-ONNX) et de l'atelier `/ai` avec validation humaine et publication 1-clic.
+- **Livrables** :
+  - Backend Rust : `infra-ai`, `infra-stt`, `AiAssistantService`, routes `/api/v1/ai/generate` & `/api/v1/stt/transcribe`, commandes IPC Tauri 2.
+  - Frontend SvelteKit : `drafts.ts` (+ tests Vitest `drafts.test.ts`), vue `/ai` (dictée live + audio serveur + prévisualisation `HybridEditor` + publication Kanban/Docs/Notes).
+  - Infrastructure : variables `OLLAMA_*`, `WHISPER_*`, `VOSK_*` dans `infra/compose.yml` et `infra/.env.example`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.7.0), `important/done/20261206_Sprint6_Dictee_Assistant_IA.md`.

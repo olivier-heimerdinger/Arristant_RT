@@ -15,8 +15,11 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 core-application = { path = "../../../crates/core-application" }
 core-domain = { path = "../../../crates/core-domain" }
+base64 = "0.22"
+infra-ai = { path = "../../../crates/infra-ai" }
 infra-db = { path = "../../../crates/infra-db" }
 infra-search = { path = "../../../crates/infra-search" }
+infra-stt = { path = "../../../crates/infra-stt" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tauri = { version = "2", features = [] }

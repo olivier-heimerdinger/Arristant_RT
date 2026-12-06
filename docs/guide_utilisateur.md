@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.6.0` (Sprint 5 — Planification MS Project / Gantt, Dépendances & Chemin Critique)  
+> **Version du document** : `0.7.0` (Sprint 6 — Dictée Vocale Auto-hébergée & Assistant IA)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -80,10 +80,17 @@ Cliquez sur **Planification (Gantt)** dans la barre latérale gauche :
 3. **Jalons (Milestones)** : utilisez la barre **◆ Ajouter un jalon** pour poser une date clé (affichée en losange doré sur la frise).
 4. **Dépendances & Chemin Critique** : liez deux tâches en bas de page (**FS** Fin→Début, **SS** Début→Début, **FF** Fin→Fin, **SF** Début→Fin). Le moteur détecte automatiquement les **boucles circulaires** (bloquées), met en évidence le **chemin critique** en rouge et affiche un bandeau d'alerte en cas de **conflit de dates**.
 
-### 3.5. Dictée Vocale & Assistant IA *(Sprint 6)*
-- Choix du moteur de dictée auto-hébergé (**Whisper** ou **Sherpa-ONNX / Vosk**).
-- Paramétrage du fournisseur IA (**Ollama** local par défaut, ou **OpenAI / Anthropic**).
-- Génération assistée de tickets et de documentation avec **validation préalable** (aperçu avant insertion).
+### 3.5. Dictée Vocale & Assistant IA *(Disponible — Sprint 6)*
+Cliquez sur **Dictée & Assistant IA** (`/ai`) dans la barre latérale gauche :
+1. **Capture Vocale** :
+   - **🎙️ Dicter (Navigateur fr-FR)** : transcription instantanée directement dans la zone de saisie via le micro.
+   - **🔴 Audio → Whisper / Vosk** : enregistre votre voix et l'envoie vers votre conteneur auto-hébergé **Whisper (Speaches)** (`--profile stt`) ou le concurrent léger **Vosk** (`--profile stt-alt`).
+2. **Génération IA (Ollama local / OpenAI / Anthropic)** :
+   - Cliquez sur **Générer un Ticket structuré**, **Rédiger une Documentation / Tuto** ou **Résumer & Extraire les Actions**.
+   - Si aucun serveur IA n'est encore démarré, un brouillon structuré local est proposé automatiquement afin que vous puissiez quand même travailler.
+3. **Validation Humaine & Publication 1-clic** :
+   - Relisez et ajustez le brouillon dans l'éditeur hybride **WYSIWYG / Split / Markdown**.
+   - Publiez directement vers **→ Créer Ticket Kanban**, **→ Publier dans Documentation** ou **→ Enregistrer en Note**.
 
 ### 3.6. Tableau de Bord & Rapports R.T. *(Sprint 7)*
 - Suivi quotidien des priorités, jalons et retards.

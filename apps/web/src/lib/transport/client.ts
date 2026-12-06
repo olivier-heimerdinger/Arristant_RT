@@ -235,6 +235,23 @@ export interface CreateDependencyInput {
   lag_minutes?: number;
 }
 
+export type AiGenerationMode = 'ticket' | 'doc' | 'summary';
+
+export interface AiGeneratedDraft {
+  mode: AiGenerationMode;
+  suggested_title: string;
+  content_md: string;
+  provider: string;
+  model: string;
+}
+
+export interface TranscriptionResult {
+  text: string;
+  language: string;
+  provider: string;
+  duration_ms: number;
+}
+
 export interface TransportClient {
   readonly mode: 'tauri-ipc' | 'http-rest';
   getHealth(): Promise<SystemHealth>;
@@ -271,6 +288,9 @@ export interface TransportClient {
   getGanttSchedule(projectId: string): Promise<GanttSchedule>;
   createTaskDependency(input: CreateDependencyInput): Promise<TaskDependency>;
   deleteTaskDependency(id: string): Promise<void>;
+
+  aiGenerate(mode: AiGenerationMode, rawText: string): Promise<AiGeneratedDraft>;
+  sttTranscribe(audioBase64: string, language?: string): Promise<TranscriptionResult>;
 }
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
@@ -465,6 +485,22 @@ export class HttpTransportClient implements TransportClient {
   deleteTaskDependency(id: string): Promise<void> {
     return this.requestVoid(`/gantt/dependencies/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
+
+  aiGenerate(mode: AiGenerationMode, rawText: string): Promise<AiGeneratedDraft> {
+    return this.requestJson<AiGeneratedDraft>('/ai/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, raw_text: rawText })
+    });
+  }
+
+  sttTranscribe(audioBase64: string, language = 'fr'): Promise<TranscriptionResult> {
+    return this.requestJson<TranscriptionResult>('/stt/transcribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: audioBase64, language })
+    });
+  }
 }
 
 export class TauriTransportClient implements TransportClient {
@@ -590,6 +626,19 @@ export class TauriTransportClient implements TransportClient {
 
   deleteTaskDependency(id: string): Promise<void> {
     return this.invoke<void>('delete_task_dependency', { id });
+  }
+
+  aiGenerate(mode: AiGenerationMode, rawText: string): Promise<AiGeneratedDraft> {
+    return this.invoke<AiGeneratedDraft>('ai_generate', {
+      input: { mode, raw_text: rawText }
+    });
+  }
+
+  sttTranscribe(audioBase64: string, language = 'fr'): Promise<TranscriptionResult> {
+    return this.invoke<TranscriptionResult>('stt_transcribe', {
+      audioBase64,
+      language
+    });
   }
 }
 

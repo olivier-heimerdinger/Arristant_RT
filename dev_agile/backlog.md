@@ -39,9 +39,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P5-03** : Synchronisation temps réel Gantt ↔ Kanban ↔ Tickets (modèle unifié).
 
 ## Phase 6 — Dictée Vocale & Assistant IA (Sprint 6)
-- [ ] **P6-01** : Module d'enregistrement audio + port `SpeechToText` (**Whisper** + concurrent auto-hébergé **Sherpa-ONNX / Vosk**).
-- [ ] **P6-02** : Port `AiProvider` (**Ollama** local + **OpenAI / Anthropic**) et écran de configuration sécurisé.
-- [ ] **P6-03** : Workflows IA assistés avec prévisualisation : *Dictée/Note → Ticket structuré* et *Notes → Documentation/Tutoriel*.
+- [x] **P6-01** : Enregistrement audio micro + Web Speech API + adaptateurs STT auto-hébergés (`WhisperSttAdapter` & `SherpaVoskSttAdapter`).
+- [x] **P6-02** : Adaptateurs IA multi-fournisseurs (`OllamaAiAdapter`, `OpenAiAdapter`, `AnthropicAdapter`) et `AiAssistantService`.
+- [x] **P6-03** : Atelier `/ai` avec prévisualisation dans `HybridEditor` et publication 1-clic vers Kanban, Documentation et Notes.
 
 ## Phase 7 — Tableau de Bord R.T., Rapports & Release v1.0 (Sprint 7)
 - [ ] **P7-01** : Dashboard R.T. consolidé (priorités, jalons, retards, activité récente).

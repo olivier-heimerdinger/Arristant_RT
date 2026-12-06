@@ -6,6 +6,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch};
 use axum::{Json, Router};
+use base64::Engine as _;
+use core_application::ai::{AiAssistantService, AiGenerateInput};
 use core_application::gantt::{CreateDependencyInput, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
@@ -18,8 +20,12 @@ use core_application::tickets::{
 };
 use core_domain::entities::common::EntityType;
 use core_domain::error::DomainError;
+use core_domain::ports::ai::AiProvider;
 use core_domain::ports::search::{SearchEngine, SearchQuery};
+use core_domain::ports::stt::SpeechToText;
+use infra_ai::{AnthropicAdapter, OllamaAiAdapter, OpenAiAdapter};
 use infra_search::{MeilisearchAdapter, TantivySearchAdapter};
+use infra_stt::{SherpaVoskSttAdapter, WhisperSttAdapter};
 use serde::Deserialize;
 use serde_json::json;
 use tower_http::cors::{Any, CorsLayer};
@@ -34,6 +40,7 @@ struct AppState {
     ticket_service: Arc<TicketService>,
     gantt_service: Arc<GanttService>,
     search_service: Arc<SearchService>,
+    ai_service: Arc<AiAssistantService>,
     health: SystemHealth,
 }
 
@@ -322,6 +329,33 @@ async fn delete_task_dependency(
     Ok(StatusCode::NO_CONTENT)
 }
 
+// --- Dictée Vocale (STT) & Assistant IA ---
+#[derive(Deserialize)]
+struct SttTranscribeRequest {
+    audio_base64: String,
+    language: Option<String>,
+}
+
+async fn ai_generate(
+    State(state): State<AppState>,
+    Json(input): Json<AiGenerateInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let draft = state.ai_service.generate_draft(input).await.map_err(ApiError)?;
+    Ok(Json(json!(draft)))
+}
+
+async fn stt_transcribe(
+    State(state): State<AppState>,
+    Json(input): Json<SttTranscribeRequest>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(input.audio_base64.trim())
+        .map_err(|e| ApiError(DomainError::Validation(format!("Audio base64 invalide : {e}"))))?;
+    let lang = input.language.unwrap_or_else(|| "fr".to_string());
+    let result = state.ai_service.transcribe(&bytes, &lang).await.map_err(ApiError)?;
+    Ok(Json(json!(result)))
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -358,8 +392,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         "local-fs"
     };
-    let stt_provider = std::env::var("STT_PROVIDER").unwrap_or_else(|_| "whisper (self-hosted)".into());
-    let ai_provider = std::env::var("AI_PROVIDER").unwrap_or_else(|_| "ollama (local)".into());
+    let ai_provider_impl: Arc<dyn AiProvider> = if let Ok(key) = std::env::var("OPENAI_API_KEY") {
+        let model = std::env::var("OPENAI_MODEL").unwrap_or_else(|_| "gpt-4o-mini".into());
+        Arc::new(OpenAiAdapter::new(key, model))
+    } else if let Ok(key) = std::env::var("ANTHROPIC_API_KEY") {
+        let model = std::env::var("ANTHROPIC_MODEL").unwrap_or_else(|_| "claude-3-5-sonnet-latest".into());
+        Arc::new(AnthropicAdapter::new(key, model))
+    } else {
+        let url = std::env::var("OLLAMA_URL").unwrap_or_else(|_| "http://ollama:11434".into());
+        let model = std::env::var("OLLAMA_MODEL").unwrap_or_else(|_| "llama3.2".into());
+        Arc::new(OllamaAiAdapter::new(url, model))
+    };
+
+    let stt_provider_impl: Arc<dyn SpeechToText> = if std::env::var("STT_PROVIDER")
+        .map(|s| s.to_lowercase().contains("vosk") || s.to_lowercase().contains("sherpa"))
+        .unwrap_or(false)
+    {
+        let url = std::env::var("VOSK_URL").unwrap_or_else(|_| "http://vosk:2700".into());
+        Arc::new(SherpaVoskSttAdapter::new(url))
+    } else {
+        let url = std::env::var("WHISPER_URL").unwrap_or_else(|_| "http://whisper:8000".into());
+        let model = std::env::var("WHISPER_MODEL").unwrap_or_else(|_| "Systran/faster-whisper-small".into());
+        Arc::new(WhisperSttAdapter::new(url, model))
+    };
+
+    let ai_service = Arc::new(AiAssistantService::new(ai_provider_impl, stt_provider_impl));
+    let stt_provider = ai_service.stt_provider_name();
+    let ai_provider = ai_service.ai_provider_name();
 
     let state = AppState {
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
@@ -367,6 +426,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
         gantt_service: Arc::new(GanttService::new(repos.tickets)),
         search_service,
+        ai_service,
         health: SystemHealth::ok(
             "webservice (axum)",
             repos.engine_name,
@@ -402,6 +462,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/gantt", get(get_gantt_schedule))
         .route("/api/v1/gantt/dependencies", axum::routing::post(create_task_dependency))
         .route("/api/v1/gantt/dependencies/{id}", delete(delete_task_dependency))
+        .route("/api/v1/ai/generate", axum::routing::post(ai_generate))
+        .route("/api/v1/stt/transcribe", axum::routing::post(stt_transcribe))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());
