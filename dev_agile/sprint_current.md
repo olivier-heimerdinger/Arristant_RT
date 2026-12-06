@@ -1,19 +1,17 @@
-# Sprint Actif — Sprint 1 (Socle Technique & Infrastructure) → Préparation Sprint 2
+# Sprint Actif — Sprint 2 (Notes OneNote & Éditeur Hybride) → Préparation Sprint 3
 
-## Objectif du Sprint 1 (Terminé — Prêt pour recette)
-Mettre en place l'architecture hexagonale complète (Rust + SvelteKit + Tauri 2 + Axum + SQLite/PostgreSQL + Podman) avec une première tranche verticale fonctionnelle (État des services + CRUD Projets).
+## Objectif du Sprint 2 (Terminé — Prêt pour recette)
+Offrir une expérience de prise de notes hiérarchique complète type Microsoft OneNote (Carnets → Sections colorées → Pages & Sous-pages) couplée à un éditeur hybride **WYSIWYG / Split / Markdown**, sauvegarde automatique et historique des révisions.
 
-### DONE (Sprint 1)
-- [x] **P1-01** : Workspace Cargo Rust hexagonal (`core-domain`, `core-application`, `infra-db`, `infra-search`, `infra-storage`, `infra-stt`, `infra-ai`).
-- [x] **P1-02** : Frontend SvelteKit + TypeScript strict + UIkit + Modern Normalize + `TransportClient` dual (`apps/web`).
-- [x] **P1-03** : Points d'entrée `apps/server` (Axum REST) et `apps/desktop` (Tauri 2 IPC) partageant le même cœur Rust.
-- [x] **P1-04** : Migrations SQL initiales SQLite et PostgreSQL (`crates/infra-db/migrations/`) + tests unitaires et d'intégration.
-- [x] **P1-05** : Stack Podman (`infra/compose.yml`, `infra/Containerfile.server`, `infra/.env.example`) + documentation `docs/04_deploiement/podman_setup.md` et `docs/03_api/api_contract.md`.
-- [x] **P1-06** : Shell UI principal (sidebar, thème Système/Clair/Sombre, Dashboard R.T., CRUD Projets) + mise à jour `docs/guide_utilisateur.md`.
+### DONE (Sprint 2)
+- [x] **P2-01** : Port `NoteRepository`, service `NoteService`, adaptateurs `SqliteNoteRepository` & `PostgresNoteRepository`, routes REST Axum et commandes IPC Tauri 2.
+- [x] **P2-02** : Éditeur hybride `HybridEditor.svelte` (WYSIWYG / Split / Markdown) + convertisseur bidirectionnel protégé XSS (`markdown.ts`) + tests Vitest.
+- [x] **P2-03** : Vue Notes 3 colonnes (`/notes`), sauvegarde automatique, épinglage, sous-pages, historique des révisions avec restauration en 1 clic et mode local navigateur hors-ligne.
+- [x] Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v0.3.0`), `important/done/20261205_Sprint2_Notes_Editeur_Hybride.md`.
 
 ---
 
-## Prochain Sprint — Sprint 2 : Système de Notes (type OneNote) & Éditeur Hybride WYSIWYG / Markdown
-- [ ] **P2-01** : CRUD complet Carnets → Sections → Pages & Sous-pages (Rust + SQLite/PostgreSQL + UI).
-- [ ] **P2-02** : Éditeur hybride **WYSIWYG ↔ Markdown** (Tiptap + sérialisation Markdown bidirectionnelle).
-- [ ] **P2-03** : Sauvegarde automatique, historique de révisions et pièces jointes (`BlobStorage`).
+## Prochain Sprint — Sprint 3 : Ticketing Rapide & Vue Kanban
+- [ ] **P3-01** : CRUD Tickets (codes auto-incrémentés par projet, templates Bug/Feature/Support/Dette, priorités, tags, temps passé).
+- [ ] **P3-02** : Vue Kanban interactive (colonnes personnalisables, drag & drop fluide, limites WIP, filtres multi-critères).
+- [ ] **P3-03** : Création rapide de ticket et conversion en 1 clic d'une note en ticket (lien `source_page_id`).

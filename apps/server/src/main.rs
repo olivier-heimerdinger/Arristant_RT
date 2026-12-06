@@ -1,14 +1,18 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get};
+use axum::routing::{delete, get, patch};
 use axum::{Json, Router};
 use core_application::health::SystemHealth;
+use core_application::notes::{
+    CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
+};
 use core_application::projects::{CreateProjectInput, ProjectService};
 use core_domain::error::DomainError;
+use serde::Deserialize;
 use serde_json::json;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
@@ -18,6 +22,7 @@ use uuid::Uuid;
 #[derive(Clone)]
 struct AppState {
     project_service: Arc<ProjectService>,
+    note_service: Arc<NoteService>,
     health: SystemHealth,
 }
 
@@ -40,6 +45,7 @@ async fn get_health(State(state): State<AppState>) -> Json<SystemHealth> {
     Json(state.health.clone())
 }
 
+// --- Projets ---
 async fn list_projects(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
     let projects = state.project_service.list_projects().await.map_err(ApiError)?;
     Ok(Json(json!(projects)))
@@ -61,6 +67,103 @@ async fn delete_project(
     Ok(StatusCode::NO_CONTENT)
 }
 
+// --- Notes (OneNote : Carnets -> Sections -> Pages -> Révisions) ---
+async fn list_notebooks(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state.note_service.list_notebooks().await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn create_notebook(
+    State(state): State<AppState>,
+    Json(input): Json<CreateNotebookInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let item = state.note_service.create_notebook(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(item))))
+}
+
+async fn delete_notebook(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.note_service.delete_notebook(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+struct NotebookQuery {
+    notebook_id: Uuid,
+}
+
+async fn list_sections(
+    State(state): State<AppState>,
+    Query(q): Query<NotebookQuery>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state.note_service.list_sections(q.notebook_id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn create_section(
+    State(state): State<AppState>,
+    Json(input): Json<CreateSectionInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let item = state.note_service.create_section(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(item))))
+}
+
+async fn delete_section(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.note_service.delete_section(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+struct SectionQuery {
+    section_id: Uuid,
+}
+
+async fn list_pages(
+    State(state): State<AppState>,
+    Query(q): Query<SectionQuery>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state.note_service.list_pages(q.section_id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn create_page(
+    State(state): State<AppState>,
+    Json(input): Json<CreatePageInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let item = state.note_service.create_page(input).await.map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(item))))
+}
+
+async fn update_page(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UpdatePageInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let item = state.note_service.update_page(id, input).await.map_err(ApiError)?;
+    Ok(Json(json!(item)))
+}
+
+async fn delete_page(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.note_service.delete_page(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn list_page_revisions(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state.note_service.list_revisions(id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -74,8 +177,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::fs::create_dir_all("./data")?;
     }
 
-    let project_repo = infra_db::connect_project_repository(&database_url).await?;
-    let db_engine = project_repo.engine_name();
+    let repos = infra_db::connect_repositories(&database_url).await?;
     let search_engine = if std::env::var("MEILISEARCH_URL").is_ok() {
         "meilisearch (podman)"
     } else {
@@ -90,10 +192,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ai_provider = std::env::var("AI_PROVIDER").unwrap_or_else(|_| "ollama (local)".into());
 
     let state = AppState {
-        project_service: Arc::new(ProjectService::new(project_repo)),
+        project_service: Arc::new(ProjectService::new(repos.projects)),
+        note_service: Arc::new(NoteService::new(repos.notes)),
         health: SystemHealth::ok(
             "webservice (axum)",
-            db_engine,
+            repos.engine_name,
             search_engine,
             storage_backend,
             stt_provider,
@@ -110,6 +213,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/projects", get(list_projects).post(create_project))
         .route("/api/v1/projects/{id}", delete(delete_project))
+        .route("/api/v1/notebooks", get(list_notebooks).post(create_notebook))
+        .route("/api/v1/notebooks/{id}", delete(delete_notebook))
+        .route("/api/v1/sections", get(list_sections).post(create_section))
+        .route("/api/v1/sections/{id}", delete(delete_section))
+        .route("/api/v1/pages", get(list_pages).post(create_page))
+        .route("/api/v1/pages/{id}", patch(update_page).delete(delete_page))
+        .route("/api/v1/pages/{id}/revisions", get(list_page_revisions))
         .with_state(state)
         .layer(cors)
         .layer(TraceLayer::new_for_http());

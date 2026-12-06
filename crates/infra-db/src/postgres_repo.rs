@@ -33,6 +33,10 @@ impl PostgresProjectRepository {
         Ok(Self { pool })
     }
 
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
     fn map_row(row: &sqlx::postgres::PgRow) -> Project {
         Project {
             id: row.get("id"),

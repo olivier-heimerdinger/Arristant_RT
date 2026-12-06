@@ -30,3 +30,10 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - `infra/compose.yml`, `infra/Containerfile.server`, `infra/.env.example`.
   - Documentation : `docs/03_api/api_contract.md`, `docs/04_deploiement/podman_setup.md`, mise à jour `docs/guide_utilisateur.md` (v0.2.0).
   - Rapport : `important/done/20261205_Sprint1_Socle_Technique.md`.
+
+### Sprint 2 — Système de Notes (type OneNote) & Éditeur Hybride (`feature/sprint-2-notes-editor`)
+- **Action** : Implémentation de bout en bout des Carnets, Sections colorées, Pages/Sous-pages, Révisions et de l'éditeur hybride WYSIWYG / Split / Markdown.
+- **Livrables** :
+  - Backend Rust : `NoteRepository`, `NoteService`, `SqliteNoteRepository`, `PostgresNoteRepository`, routes REST Axum et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `markdown.ts` (+ tests Vitest), `HybridEditor.svelte`, `NotesRepositoryFacade` (dual Rust/LocalStorage), vue `/notes` 3 colonnes.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.3.0), `important/done/20261205_Sprint2_Notes_Editeur_Hybride.md`.

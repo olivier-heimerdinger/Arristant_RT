@@ -43,6 +43,10 @@ impl SqliteProjectRepository {
         Ok(Self { pool })
     }
 
+    pub fn pool(&self) -> &SqlitePool {
+        &self.pool
+    }
+
     fn map_row(row: &sqlx::sqlite::SqliteRow) -> DomainResult<Project> {
         let id_str: String = row.get("id");
         let created_str: String = row.get("created_at");

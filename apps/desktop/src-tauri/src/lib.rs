@@ -1,13 +1,18 @@
 use std::sync::Arc;
 
 use core_application::health::SystemHealth;
+use core_application::notes::{
+    CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
+};
 use core_application::projects::{CreateProjectInput, ProjectService};
+use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
 use tauri::State;
 use uuid::Uuid;
 
 struct DesktopState {
     project_service: Arc<ProjectService>,
+    note_service: Arc<NoteService>,
     health: SystemHealth,
 }
 
@@ -18,11 +23,7 @@ fn get_health(state: State<'_, DesktopState>) -> SystemHealth {
 
 #[tauri::command]
 async fn list_projects(state: State<'_, DesktopState>) -> Result<Vec<Project>, String> {
-    state
-        .project_service
-        .list_projects()
-        .await
-        .map_err(|e| e.to_string())
+    state.project_service.list_projects().await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -30,34 +31,101 @@ async fn create_project(
     state: State<'_, DesktopState>,
     input: CreateProjectInput,
 ) -> Result<Project, String> {
-    state
-        .project_service
-        .create_project(input)
-        .await
-        .map_err(|e| e.to_string())
+    state.project_service.create_project(input).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn delete_project(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
-    state
-        .project_service
-        .delete_project(id)
-        .await
-        .map_err(|e| e.to_string())
+    state.project_service.delete_project(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_notebooks(state: State<'_, DesktopState>) -> Result<Vec<Notebook>, String> {
+    state.note_service.list_notebooks().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_notebook(
+    state: State<'_, DesktopState>,
+    input: CreateNotebookInput,
+) -> Result<Notebook, String> {
+    state.note_service.create_notebook(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_notebook(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.note_service.delete_notebook(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_sections(
+    state: State<'_, DesktopState>,
+    notebook_id: Uuid,
+) -> Result<Vec<Section>, String> {
+    state.note_service.list_sections(notebook_id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_section(
+    state: State<'_, DesktopState>,
+    input: CreateSectionInput,
+) -> Result<Section, String> {
+    state.note_service.create_section(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_section(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.note_service.delete_section(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_pages(state: State<'_, DesktopState>, section_id: Uuid) -> Result<Vec<Page>, String> {
+    state.note_service.list_pages(section_id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_page(
+    state: State<'_, DesktopState>,
+    input: CreatePageInput,
+) -> Result<Page, String> {
+    state.note_service.create_page(input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn update_page(
+    state: State<'_, DesktopState>,
+    id: Uuid,
+    input: UpdatePageInput,
+) -> Result<Page, String> {
+    state.note_service.update_page(id, input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_page(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.note_service.delete_page(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_page_revisions(
+    state: State<'_, DesktopState>,
+    page_id: Uuid,
+) -> Result<Vec<PageRevision>, String> {
+    state.note_service.list_revisions(page_id).await.map_err(|e| e.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let rt = tokio::runtime::Runtime::new().expect("Impossible d'initialiser le runtime Tokio");
-    let project_repo = rt
+    let repos = rt
         .block_on(async {
             std::fs::create_dir_all("./data").ok();
-            infra_db::connect_project_repository("sqlite:./data/assistant_rt_desktop.db").await
+            infra_db::connect_repositories("sqlite:./data/assistant_rt_desktop.db").await
         })
         .expect("Impossible de connecter la base SQLite locale");
 
     let state = DesktopState {
-        project_service: Arc::new(ProjectService::new(project_repo)),
+        project_service: Arc::new(ProjectService::new(repos.projects)),
+        note_service: Arc::new(NoteService::new(repos.notes)),
         health: SystemHealth::ok(
             "desktop (tauri 2)",
             "sqlite",
@@ -74,7 +142,18 @@ pub fn run() {
             get_health,
             list_projects,
             create_project,
-            delete_project
+            delete_project,
+            list_notebooks,
+            create_notebook,
+            delete_notebook,
+            list_sections,
+            create_section,
+            delete_section,
+            list_pages,
+            create_page,
+            update_page,
+            delete_page,
+            list_page_revisions
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement d'Assistant R.T. Desktop");
