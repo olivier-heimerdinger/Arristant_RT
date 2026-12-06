@@ -29,9 +29,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P3-03** : Création rapide de ticket et conversion 1-clic depuis une note (`source_page_id`).
 
 ## Phase 4 — Base Documentaire & Recherche Full-Text (Sprint 4)
-- [ ] **P4-01** : Espace Documentation structuré (table des matières, navigation arborescente, export Markdown/PDF).
-- [ ] **P4-02** : Implémenter `TantivySearchAdapter` (Desktop) et `MeilisearchAdapter` (Webservice) derrière le port `SearchEngine`.
-- [ ] **P4-03** : Palette de recherche globale (`Cmd+K`) avec facettes et surlignage d'extraits.
+- [x] **P4-01** : Espace Documentation structuré (`/docs` : domaines, table des matières automatique, export Markdown).
+- [x] **P4-02** : Implémenter `TantivySearchAdapter` (moteur embarqué Desktop avec Levenshtein) et `MeilisearchAdapter` (HTTP réel Podman) + indexation temps réel et `reindex`.
+- [x] **P4-03** : Palette de recherche globale (`Cmd+K` / `Ctrl+K`) avec facettes et aperçus d'extraits.
 
 ## Phase 5 — Planification MS Project / Gantt (Sprint 5)
 - [ ] **P5-01** : Moteur Rust de planification (dépendances FS/SS/FF/SF, détection de cycles, calcul du chemin critique).

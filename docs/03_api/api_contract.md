@@ -86,3 +86,12 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Archiver un ticket | `DELETE /api/v1/tickets/{id}` | `invoke("delete_ticket", { id })` |
 | Lister les temps passés d'un ticket | `GET /api/v1/tickets/{id}/time` | `invoke("list_time_entries", { ticketId })` |
 | Enregistrer un temps passé | `POST /api/v1/tickets/{id}/time` | `invoke("log_time", { input })` |
+
+---
+
+## 5. Recherche Full-Text (Meilisearch / Embarqué)
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Recherche globale multi-entités | `GET /api/v1/search?q={terme}&entity_type={note\|doc\|ticket}` | `invoke("search_all", { query })` |
+| Reconstruire l'index complet | `POST /api/v1/search/reindex` | `invoke("reindex_search")` |

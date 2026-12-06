@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `0.4.0` (Sprint 3 — Ticketing Rapide, Vue Kanban & Temps Passés)  
+> **Version du document** : `0.5.0` (Sprint 4 — Base Documentaire & Recherche Full-Text Meilisearch / Cmd+K)  
 > Ce guide est mis à jour **à chaque nouvelle fonctionnalité livrée**. Il constitue le manuel de référence pour utiliser **Assistant R.T.** au quotidien.
 
 ---
@@ -63,9 +63,15 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
 4. **Détail & Temps passés** : cliquez sur une carte pour modifier son contenu, sa priorité, son avancement et enregistrer vos temps de **Développement**, **Support**, **Architecture**, **Réunion** ou **Documentation**.
 5. **Conversion Note → Ticket en 1 clic** : depuis **Notes (OneNote)**, cliquez sur **→ Ticket Kanban** pour transformer instantanément la note affichée en ticket lié à la page d'origine.
 
-### 3.3. Base Documentaire & Recherche Globale (`Cmd+K`) *(Sprint 4)*
-- Organisation de la documentation technique par projet/domaine.
-- Recherche instantanée tolérante aux fautes de frappe sur les notes, la documentation et les tickets (Tantivy en Desktop / Meilisearch en Webservice).
+### 3.3. Base Documentaire & Recherche Globale (`Cmd+K`) *(Disponible — Sprint 4)*
+1. **Recherche globale instantanée (`⌘K` sur macOS / `Ctrl+K` sur Windows/Linux)** :
+   - Ouvrez la palette depuis n'importe quel écran (ou via le bouton **Rechercher… ⌘K** dans la barre latérale).
+   - Filtrez par facette (**Tous**, **Notes**, **Documentation**, **Tickets**) et cliquez sur un résultat pour y accéder directement.
+   - En mode **Podman**, la recherche est propulsée par **Meilisearch** (tolérance aux fautes de frappe et indexation temps réel). En mode **Desktop**, elle utilise le moteur Rust embarqué.
+2. **Espace Documentation (`/docs`)** :
+   - Organisez vos procédures et documents d'architecture par **Domaines / Sections**.
+   - Consultez le **Sommaire automatique** généré en temps réel depuis vos titres `#`, `##`, `###`.
+   - Exportez n'importe quelle page en fichier **`.md`** en 1 clic, ou déclenchez une **Réindexation Meilisearch** manuelle si besoin.
 
 ### 3.4. Planification Projet — Vue MS Project / Gantt *(Sprint 5)*
 - Lecture et édition directe des tâches sur la frise chronologique (jour / semaine / mois).
