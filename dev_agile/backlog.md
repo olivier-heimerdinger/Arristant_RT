@@ -47,3 +47,9 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [ ] **P7-01** : Dashboard R.T. consolidé (priorités, jalons, retards, activité récente).
 - [ ] **P7-02** : Génération de rapports de temps (dev / support / architecture) exportables.
 - [ ] **P7-03** : Tests E2E complets (Desktop + Webservice), audit qualité et finalisation `docs/guide_utilisateur.md`.
+
+---
+
+## Post-Sprints — Améliorations & Retours Recette (Grand Testeur)
+- [ ] **REC-01** : Rendre les **tickets archivés visibles et retrouvables** (filtre « Afficher les archives » ou vue dédiée Archives avec statut visuel « Archivé » et possibilité de restaurer un ticket).
+- [ ] **REC-02** : Passe de finitions visuelles globales (ergonomie, espacements, libellés explicites comme `Clé / Préfixe (ex: INFRA)`).
