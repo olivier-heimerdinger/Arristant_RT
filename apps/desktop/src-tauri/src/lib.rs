@@ -159,6 +159,23 @@ async fn list_tickets(
 }
 
 #[tauri::command]
+async fn list_archived_tickets(
+    state: State<'_, DesktopState>,
+    project_id: Uuid,
+) -> Result<Vec<Ticket>, String> {
+    state
+        .ticket_service
+        .list_archived_tickets(project_id)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn restore_ticket(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.ticket_service.restore_ticket(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn create_ticket(
     state: State<'_, DesktopState>,
     input: CreateTicketInput,
@@ -312,9 +329,11 @@ pub fn run() {
             list_kanban_columns,
             create_kanban_column,
             list_tickets,
+            list_archived_tickets,
             create_ticket,
             update_ticket,
             delete_ticket,
+            restore_ticket,
             list_time_entries,
             log_time,
             search_all,

@@ -142,6 +142,10 @@ code,
   min-height: 100vh;
 }
 
+.rt-shell.sidebar-collapsed {
+  grid-template-columns: 1fr;
+}
+
 .rt-sidebar {
   background: var(--rt-sidebar);
   border-right: 1px solid var(--rt-border);

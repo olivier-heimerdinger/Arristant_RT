@@ -45,11 +45,13 @@ pub trait TicketRepository: Send + Sync {
     async fn create_column(&self, column: &KanbanColumn) -> DomainResult<KanbanColumn>;
 
     async fn list_tickets(&self, project_id: Uuid) -> DomainResult<Vec<Ticket>>;
+    async fn list_archived_tickets(&self, project_id: Uuid) -> DomainResult<Vec<Ticket>>;
     async fn find_ticket(&self, id: Uuid) -> DomainResult<Option<Ticket>>;
     async fn count_project_tickets(&self, project_id: Uuid) -> DomainResult<i64>;
     async fn create_ticket(&self, ticket: &Ticket) -> DomainResult<Ticket>;
     async fn update_ticket(&self, ticket: &Ticket) -> DomainResult<Ticket>;
     async fn soft_delete_ticket(&self, id: Uuid) -> DomainResult<()>;
+    async fn restore_ticket(&self, id: Uuid) -> DomainResult<()>;
 
     async fn create_time_entry(&self, entry: &TimeEntry) -> DomainResult<TimeEntry>;
     async fn list_time_entries(&self, ticket_id: Uuid) -> DomainResult<Vec<TimeEntry>>;

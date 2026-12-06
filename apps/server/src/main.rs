@@ -222,6 +222,27 @@ async fn list_tickets(
     Ok(Json(json!(items)))
 }
 
+async fn list_archived_tickets(
+    State(state): State<AppState>,
+    Query(q): Query<ProjectQuery>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let items = state
+        .ticket_service
+        .list_archived_tickets(q.project_id)
+        .await
+        .map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn restore_ticket(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.ticket_service.restore_ticket(id).await.map_err(ApiError)?;
+    let _ = state.search_service.reindex_all().await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 async fn create_ticket(
     State(state): State<AppState>,
     Json(input): Json<CreateTicketInput>,
@@ -534,7 +555,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/pages/{id}/revisions", get(list_page_revisions))
         .route("/api/v1/kanban/columns", get(list_kanban_columns).post(create_kanban_column))
         .route("/api/v1/tickets", get(list_tickets).post(create_ticket))
+        .route("/api/v1/tickets/archived", get(list_archived_tickets))
         .route("/api/v1/tickets/{id}", patch(update_ticket).delete(delete_ticket))
+        .route("/api/v1/tickets/{id}/restore", axum::routing::post(restore_ticket))
         .route("/api/v1/tickets/{id}/time", get(list_time_entries).post(log_time))
         .route("/api/v1/search", get(search_all))
         .route("/api/v1/search/reindex", axum::routing::post(reindex_search))

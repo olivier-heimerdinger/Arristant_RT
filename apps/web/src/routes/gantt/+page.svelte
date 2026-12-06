@@ -33,6 +33,12 @@
   let milestoneTitle = $state('');
   let milestoneDate = $state(new Date().toISOString().slice(0, 10));
 
+  // Ajout tâche rapide depuis le Gantt (REC-03)
+  let newTaskTitle = $state('');
+  let newTaskStart = $state(new Date().toISOString().slice(0, 10));
+  let newTaskEnd = $state(new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10));
+  let newTaskPriority = $state<'low' | 'medium' | 'high' | 'critical'>('medium');
+
   const DAY_MS = 86_400_000;
 
   let windowStart = $derived.by(() => {
@@ -123,6 +129,24 @@
       is_milestone: true
     });
     milestoneTitle = '';
+    await refreshSchedule();
+  }
+
+  async function handleAddTaskFromGantt(e: SubmitEvent) {
+    e.preventDefault();
+    if (!selectedProjectId || !newTaskTitle.trim()) return;
+    const startIso = new Date(`${newTaskStart}T09:00:00Z`).toISOString();
+    const endIso = new Date(`${newTaskEnd}T18:00:00Z`).toISOString();
+    await ticketStore.createTicket({
+      project_id: selectedProjectId,
+      title: newTaskTitle.trim(),
+      ticket_type: 'task',
+      priority: newTaskPriority,
+      start_date: startIso,
+      due_date: endIso,
+      is_milestone: false
+    });
+    newTaskTitle = '';
     await refreshSchedule();
   }
 
@@ -224,6 +248,21 @@
       Créez d'abord un projet dans le <a href="/">Tableau de bord R.T.</a> pour planifier vos tâches.
     </div>
   {:else}
+    <!-- Création rapide d'une tâche directement depuis le Gantt (REC-03) -->
+    <form onsubmit={handleAddTaskFromGantt} class="rt-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem;">
+      <strong>+ Tâche :</strong>
+      <input class="uk-input uk-form-small" style="flex: 1; min-width: 190px;" type="text" placeholder="Ex: Configurer sauvegarde RustFS" bind:value={newTaskTitle} required />
+      <input class="uk-input uk-form-small" style="width: auto;" type="date" bind:value={newTaskStart} required aria-label="Début nouvelle tâche" />
+      <input class="uk-input uk-form-small" style="width: auto;" type="date" bind:value={newTaskEnd} required aria-label="Fin nouvelle tâche" />
+      <select class="uk-select uk-form-small" style="width: auto;" bind:value={newTaskPriority} aria-label="Priorité nouvelle tâche">
+        <option value="low">Basse</option>
+        <option value="medium">Moyenne</option>
+        <option value="high">Haute</option>
+        <option value="critical">Critique</option>
+      </select>
+      <button class="uk-button uk-button-primary uk-button-small" type="submit">+ Ajouter tâche</button>
+    </form>
+
     <!-- Création rapide d'un jalon -->
     <form onsubmit={handleAddMilestone} class="rt-card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem;">
       <strong>◆ Ajouter un jalon :</strong>

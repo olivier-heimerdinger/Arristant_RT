@@ -276,9 +276,11 @@ export interface TransportClient {
   listKanbanColumns(projectId: string): Promise<KanbanColumn[]>;
   createKanbanColumn(input: CreateColumnInput): Promise<KanbanColumn>;
   listTickets(projectId: string): Promise<Ticket[]>;
+  listArchivedTickets(projectId: string): Promise<Ticket[]>;
   createTicket(input: CreateTicketInput): Promise<Ticket>;
   updateTicket(id: string, input: UpdateTicketInput): Promise<Ticket>;
   deleteTicket(id: string): Promise<void>;
+  restoreTicket(id: string): Promise<void>;
   listTimeEntries(ticketId: string): Promise<TimeEntry[]>;
   logTime(input: LogTimeInput): Promise<TimeEntry>;
 
@@ -426,6 +428,12 @@ export class HttpTransportClient implements TransportClient {
     return this.requestJson<Ticket[]>(`/tickets?project_id=${encodeURIComponent(projectId)}`);
   }
 
+  listArchivedTickets(projectId: string): Promise<Ticket[]> {
+    return this.requestJson<Ticket[]>(
+      `/tickets/archived?project_id=${encodeURIComponent(projectId)}`
+    );
+  }
+
   createTicket(input: CreateTicketInput): Promise<Ticket> {
     return this.requestJson<Ticket>('/tickets', {
       method: 'POST',
@@ -444,6 +452,10 @@ export class HttpTransportClient implements TransportClient {
 
   deleteTicket(id: string): Promise<void> {
     return this.requestVoid(`/tickets/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  restoreTicket(id: string): Promise<void> {
+    return this.requestVoid(`/tickets/${encodeURIComponent(id)}/restore`, { method: 'POST' });
   }
 
   listTimeEntries(ticketId: string): Promise<TimeEntry[]> {
@@ -580,6 +592,10 @@ export class TauriTransportClient implements TransportClient {
     return this.invoke<Ticket[]>('list_tickets', { projectId });
   }
 
+  listArchivedTickets(projectId: string): Promise<Ticket[]> {
+    return this.invoke<Ticket[]>('list_archived_tickets', { projectId });
+  }
+
   createTicket(input: CreateTicketInput): Promise<Ticket> {
     return this.invoke<Ticket>('create_ticket', { input });
   }
@@ -590,6 +606,10 @@ export class TauriTransportClient implements TransportClient {
 
   deleteTicket(id: string): Promise<void> {
     return this.invoke<void>('delete_ticket', { id });
+  }
+
+  restoreTicket(id: string): Promise<void> {
+    return this.invoke<void>('restore_ticket', { id });
   }
 
   listTimeEntries(ticketId: string): Promise<TimeEntry[]> {

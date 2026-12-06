@@ -23,6 +23,8 @@
   let newDocTitle = $state('');
   let newSectionTitle = $state('');
   let statusMsg = $state('');
+  let hideNavCol = $state(false);
+  let hideTocCol = $state(false);
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   let selectedPage = $derived(pages.find((p) => p.id === selectedPageId) ?? null);
@@ -173,7 +175,13 @@
         Utilisez <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> n'importe où pour rechercher instantanément dans toute votre base.
       </p>
     </div>
-    <div style="display: flex; gap: 0.5rem;">
+    <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (hideNavCol = !hideNavCol)}>
+        {hideNavCol ? '▶ Domaines' : '◀ Domaines'}
+      </button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (hideTocCol = !hideTocCol)}>
+        {hideTocCol ? '◀ Sommaire' : 'Sommaire ▶'}
+      </button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={triggerReindex}>
         Réindexer Meilisearch
       </button>
@@ -188,7 +196,11 @@
     </div>
   </header>
 
-  <div class="docs-layout">
+  <div
+    class="docs-layout"
+    style="grid-template-columns: {hideNavCol ? '' : '240px '}1fr{hideTocCol ? '' : ' 220px'};"
+  >
+    {#if !hideNavCol}
     <!-- Colonne gauche : Arborescence documentaire -->
     <aside class="rt-card" style="display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem;">
       <h2 style="margin: 0; font-size: 0.95rem;">Domaines / Sections</h2>
@@ -231,6 +243,7 @@
         <button class="uk-button uk-button-primary uk-button-small" type="submit">+</button>
       </form>
     </aside>
+    {/if}
 
     <!-- Colonne centrale : Éditeur hybride -->
     <div style="display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;">
@@ -261,6 +274,7 @@
       {/if}
     </div>
 
+    {#if !hideTocCol}
     <!-- Colonne droite : Table des matières automatique -->
     <aside class="rt-card" style="padding: 0.9rem;">
       <h2 style="margin: 0 0 0.6rem; font-size: 0.95rem;">Sommaire automatique</h2>
@@ -278,6 +292,7 @@
         </ul>
       {/if}
     </aside>
+    {/if}
   </div>
 </section>
 

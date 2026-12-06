@@ -75,3 +75,10 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : `POST /api/v1/attachments` et `GET /api/v1/attachments/{key}` via `BlobStorage` (`infra-storage`).
   - Frontend SvelteKit : auto-link URLs + bouton `🔗 URL`, images par copier-coller (`⌘V`/`Ctrl+V`) et sélecteur de fichier, blocs ` ```svg ` sanitisés (`markdown.ts`), module `export.ts` (`MD`, `HTML` autonome, `PDF`) + tests Vitest.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (v0.8.0), `important/done/20261206_Sprint7A_URLs_Images_SVG_Exports.md`.
+
+### Sprint 7B — Dashboard R.T., Rapports de Temps, Retours Recette & Colonnes Rétractables (`feature/sprint-7b-dashboard-recette`)
+- **Action** : Finalisation de la v1.0.0 sur `develop` avec le Dashboard consolidé, les rapports de temps MD/CSV, les archives Kanban (`REC-01`), l'ajout direct de tâches dans le Gantt (`REC-03`) et les colonnes de gauche rétractables (`REC-04`).
+- **Livrables** :
+  - Backend Rust : `list_archived_tickets` et `restore_ticket` (SQLite, PostgreSQL, Axum, Tauri 2).
+  - Frontend SvelteKit : Dashboard KPIs + Rapports MD/CSV (`/`), panneau Archives (`/kanban`), + Tâche (`/gantt`), colonnes rétractables (`+layout.svelte`, `/notes`, `/docs`).
+  - Documentation : `docs/guide_utilisateur.md` (`v1.0.0`), `docs/03_api/api_contract.md`, `important/done/20261206_Sprint7B_Dashboard_Recette_v1.md`.
