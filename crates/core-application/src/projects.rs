@@ -13,6 +13,16 @@ pub struct CreateProjectInput {
     pub name: String,
     pub description: Option<String>,
     pub color: Option<String>,
+    pub folder_id: Option<Uuid>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateProjectInput {
+    pub name: Option<String>,
+    pub description: Option<String>,
+    pub color: Option<String>,
+    #[serde(default, deserialize_with = "crate::folders::deserialize_double_option")]
+    pub folder_id: Option<Option<Uuid>>,
 }
 
 /// Service applicatif gérant le cycle de vie des projets techniques.
@@ -34,13 +44,14 @@ impl ProjectService {
         workspace_id: Uuid,
         input: CreateProjectInput,
     ) -> DomainResult<Project> {
-        let project = Project::new_in_workspace(
+        let mut project = Project::new_in_workspace(
             workspace_id,
             input.key,
             input.name,
             input.description,
             input.color,
         )?;
+        project.folder_id = input.folder_id;
 
         if self.repo.find_by_key(&project.key).await?.is_some() {
             return Err(DomainError::Conflict(format!(
@@ -58,6 +69,34 @@ impl ProjectService {
 
     pub async fn list_projects_in_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Project>> {
         self.repo.list_by_workspace(workspace_id).await
+    }
+
+    pub async fn update_project(&self, id: Uuid, input: UpdateProjectInput) -> DomainResult<Project> {
+        let mut project = self
+            .repo
+            .find_by_id(id)
+            .await?
+            .ok_or_else(|| DomainError::NotFound(format!("Projet {id} introuvable.")))?;
+
+        if let Some(name) = input.name {
+            let trimmed = name.trim().to_string();
+            if trimmed.is_empty() {
+                return Err(DomainError::Validation("Le nom du projet ne peut pas être vide.".into()));
+            }
+            project.name = trimmed;
+        }
+        if let Some(desc) = input.description {
+            let trimmed = desc.trim().to_string();
+            project.description = if trimmed.is_empty() { None } else { Some(trimmed) };
+        }
+        if let Some(color) = input.color {
+            project.color = color;
+        }
+        if let Some(folder_id) = input.folder_id {
+            project.folder_id = folder_id;
+        }
+        project.updated_at = chrono::Utc::now();
+        self.repo.update(&project).await
     }
 
     pub async fn delete_project(&self, id: Uuid) -> DomainResult<()> {
@@ -125,6 +164,14 @@ mod tests {
                 .cloned())
         }
 
+        async fn update(&self, project: &Project) -> DomainResult<Project> {
+            let mut items = self.items.lock().unwrap();
+            if let Some(slot) = items.iter_mut().find(|p| p.id == project.id) {
+                *slot = project.clone();
+            }
+            Ok(project.clone())
+        }
+
         async fn soft_delete(&self, id: Uuid) -> DomainResult<()> {
             let mut items = self.items.lock().unwrap();
             if let Some(item) = items.iter_mut().find(|p| p.id == id) {
@@ -148,6 +195,7 @@ mod tests {
                 name: "Infrastructure".into(),
                 description: Some("Socle serveurs et Podman".into()),
                 color: None,
+                folder_id: None,
             })
             .await
             .unwrap();
@@ -160,6 +208,7 @@ mod tests {
                 name: "Autre".into(),
                 description: None,
                 color: None,
+                folder_id: None,
             })
             .await;
 

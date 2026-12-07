@@ -78,8 +78,8 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P10-03** : Interface `/docs` complète : créer, renommer, déplacer et supprimer Dossiers (et sous-dossiers) et Documents.
 
 ## Phase 11 — Gestionnaire de Fichiers, Classement Unifié & Liens Croisés (Sprint 11)
-- [ ] **P11-01** : Upload & listage de fichiers dans les dossiers (`attachments.folder_id`) + pointeurs cliquables vers docs, tickets et projets.
-- [ ] **P11-02** : Listage & classement des Tickets et Projets dans les dossiers + sélecteur de pointeurs (`[[doc]]`, `[[file]]`, `[[ticket]]`, `[[project]]`) dans `HybridEditor`.
+- [x] **P11-01** : Upload & listage de fichiers dans les dossiers (`attachments.folder_id`) + pointeurs cliquables vers docs, tickets et projets.
+- [x] **P11-02** : Listage & classement des Tickets et Projets dans les dossiers + sélecteur de pointeurs (`[[doc]]`, `[[file]]`, `[[ticket]]`, `[[project]]`) dans `HybridEditor`.
 
 ## Phase 12 — Lanceur de Programmes & Workflows PDF Bidirectionnels (Sprint 12)
 - [ ] **P12-01** : Ouverture de programmes depuis docs, projets et tickets (URI schemes en Web + exécution native sécurisée Tauri 2).

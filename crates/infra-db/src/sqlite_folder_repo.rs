@@ -118,6 +118,18 @@ impl FolderRepository for SqliteFolderRepository {
             .bind(id.to_string())
             .execute(&self.pool)
             .await;
+        let _ = sqlx::query("UPDATE projects SET folder_id = NULL WHERE folder_id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("UPDATE tickets SET folder_id = NULL WHERE folder_id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("UPDATE attachments SET folder_id = NULL WHERE folder_id = ?")
+            .bind(id.to_string())
+            .execute(&self.pool)
+            .await;
         sqlx::query("UPDATE folders SET deleted_at = ?, updated_at = ? WHERE id = ?")
             .bind(&now)
             .bind(&now)

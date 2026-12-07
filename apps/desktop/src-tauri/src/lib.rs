@@ -2,27 +2,31 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use core_application::ai::{AiAssistantService, AiGenerateInput, AiGeneratedDraft};
+use core_application::files::{FileService, UpdateFileInput};
 use core_application::folders::{CreateFolderInput, FolderService, UpdateFolderInput};
 use core_application::gantt::{CreateDependencyInput, GanttSchedule, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
 };
-use core_application::projects::{CreateProjectInput, ProjectService};
+use core_application::projects::{CreateProjectInput, ProjectService, UpdateProjectInput};
 use core_application::search::SearchService;
 use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
 };
 use core_application::workspaces::{CreateWorkspaceInput, WorkspaceService};
+use core_domain::entities::file::StoredFile;
 use core_domain::entities::folder::Folder;
 use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
 use core_domain::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
 use core_domain::entities::workspace::{Workspace, DEFAULT_WORKSPACE_ID};
 use core_domain::ports::search::{SearchHit, SearchQuery};
+use core_domain::ports::storage::BlobStorage;
 use core_domain::ports::stt::TranscriptionResult;
 use infra_ai::OllamaAiAdapter;
 use infra_search::TantivySearchAdapter;
+use infra_storage::LocalFsStorage;
 use infra_stt::WhisperSttAdapter;
 use tauri::State;
 use uuid::Uuid;
@@ -30,6 +34,8 @@ use uuid::Uuid;
 struct DesktopState {
     workspace_service: Arc<WorkspaceService>,
     folder_service: Arc<FolderService>,
+    file_service: Arc<FileService>,
+    storage: Arc<dyn BlobStorage>,
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
@@ -102,6 +108,82 @@ async fn update_folder(
 #[tauri::command]
 async fn delete_folder(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
     state.folder_service.delete_folder(id).await.map_err(|e| e.to_string())
+}
+
+#[derive(serde::Deserialize)]
+struct DesktopUploadFileInput {
+    filename: String,
+    mime_type: Option<String>,
+    data_base64: String,
+    folder_id: Option<Uuid>,
+}
+
+#[tauri::command]
+async fn list_files(state: State<'_, DesktopState>) -> Result<Vec<StoredFile>, String> {
+    state
+        .file_service
+        .list_files(DEFAULT_WORKSPACE_ID)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn upload_file(
+    state: State<'_, DesktopState>,
+    input: DesktopUploadFileInput,
+) -> Result<StoredFile, String> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(input.data_base64.trim())
+        .map_err(|e| format!("Fichier base64 invalide : {e}"))?;
+    let safe_name: String = input
+        .filename
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    let key = format!("{}_{}", Uuid::now_v7(), safe_name);
+    let mime = input
+        .mime_type
+        .filter(|m| !m.trim().is_empty())
+        .unwrap_or_else(|| "application/octet-stream".to_string());
+    state.storage.put(&key, &bytes, &mime).await.map_err(|e| e.to_string())?;
+    state
+        .file_service
+        .register_file(
+            DEFAULT_WORKSPACE_ID,
+            input.folder_id,
+            input.filename,
+            mime,
+            bytes.len() as i64,
+            key,
+        )
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn update_file(
+    state: State<'_, DesktopState>,
+    id: Uuid,
+    input: UpdateFileInput,
+) -> Result<StoredFile, String> {
+    state.file_service.update_file(id, input).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_file(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    if let Ok(Some(existing)) = state.file_service.find_file(id).await {
+        let _ = state.storage.delete(&existing.storage_key).await;
+    }
+    state.file_service.delete_file(id).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn update_project(
+    state: State<'_, DesktopState>,
+    id: Uuid,
+    input: UpdateProjectInput,
+) -> Result<Project, String> {
+    state.project_service.update_project(id, input).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -360,6 +442,8 @@ pub fn run() {
     let state = DesktopState {
         workspace_service: Arc::new(WorkspaceService::new(repos.workspaces)),
         folder_service: Arc::new(FolderService::new(repos.folders)),
+        file_service: Arc::new(FileService::new(repos.files)),
+        storage: Arc::new(LocalFsStorage::new("./data/attachments")),
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
@@ -386,8 +470,13 @@ pub fn run() {
             create_folder,
             update_folder,
             delete_folder,
+            list_files,
+            upload_file,
+            update_file,
+            delete_file,
             list_projects,
             create_project,
+            update_project,
             delete_project,
             list_notebooks,
             create_notebook,

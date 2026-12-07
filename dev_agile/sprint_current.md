@@ -1,10 +1,12 @@
-# Sprint Actif — Sprint 10 Terminé (Dossiers Hiérarchiques & Gestion Complète des Docs)
+# Sprint Actif — Sprint 11 Terminé (Fichiers, Classement Unifié & Pointeurs Croisés)
 
-## Bilan Global (Phases 0 à 10 Terminées)
-- [x] **Phases 0 à 7** : Architecture Hexagonale Duale (Tauri 2 + Axum, SQLite + PostgreSQL, Tantivy + Meilisearch, Whisper + Vosk, Ollama/OpenAI/Anthropic), Notes OneNote, Éditeur Hybride WYSIWYG/Split/Markdown (URLs, Images coller/fichier, SVG, Exports MD/HTML/PDF), Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T. + Rapports de temps, Colonnes rétractables.
-- [x] **Sprint 8 & Sprint 9** : Packaging Production Docker multi-stage, Traefik TLS (`auth-rt.nshotech.at` / `rt.nshotech.at`), Authelia `ForwardAuth` & **Espaces Invités isolés** (`workspaces`).
-- [x] **Sprint 10** : **Dossiers hiérarchiques** (créer, renommer, déplacer avec protection anti-cycle, supprimer sans perte) & **gestion complète des Documents** (renommer, déplacer vers un dossier ou un domaine, supprimer) — items 1 à 7 de `important/todo/FEATURES.md`.
+## Bilan Global (Phases 0 à 11 Terminées)
+- [x] **Phases 0 à 9** : Architecture Hexagonale Duale, Notes OneNote, Éditeur Hybride, Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T., Traefik TLS + Authelia `ForwardAuth`, Espaces Invités multi-utilisateur.
+- [x] **Sprint 10** : Dossiers hiérarchiques (CRUD + anti-cycle) & gestion complète des Docs (renommer, déplacer, supprimer).
+- [x] **Sprint 11** : Gestionnaire de **Fichiers** dans les dossiers (`POST/GET/PATCH/DELETE /api/v1/files`), classement unifié des **Docs, Fichiers, Tickets et Projets** dans les dossiers, et **Pointeurs croisés** (`📌 Pointer`) dans `HybridEditor` avec liens internes profonds (`/docs?doc=`, `/kanban?project=&ticket=`, `/api/v1/attachments/`).
 
-## Prochaines étapes (Sprints 11 & 12)
-- **Sprint 11** : Gestionnaire de fichiers dans les dossiers, classement unifié (Fichiers, Tickets, Projets) et pointeurs croisés (`[[doc]]`, `[[file]]`, `[[ticket]]`, `[[project]]`).
-- **Sprint 12** : Ouverture de programmes depuis Docs/Projets/Tickets, export PDF complet (Docs, Projets, Tickets) et import PDF → génération Doc/Projet/Ticket.
+## Prochaine étape (Sprint 12)
+- **Sprint 12** (items 12 à 14 de `important/todo/FEATURES.md`) :
+  - Ouverture de programmes depuis Docs, Projets et Tickets (URI schemes en Web + exécution native Tauri 2).
+  - Export PDF complet depuis Docs, Projets et Tickets.
+  - Import PDF → extraction texte & génération assistée de Doc, Projet ou Ticket.

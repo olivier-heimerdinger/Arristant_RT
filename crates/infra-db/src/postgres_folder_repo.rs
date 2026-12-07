@@ -105,6 +105,18 @@ impl FolderRepository for PostgresFolderRepository {
             .bind(id)
             .execute(&self.pool)
             .await;
+        let _ = sqlx::query("UPDATE projects SET folder_id = NULL WHERE folder_id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("UPDATE tickets SET folder_id = NULL WHERE folder_id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await;
+        let _ = sqlx::query("UPDATE attachments SET folder_id = NULL WHERE folder_id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await;
         sqlx::query("UPDATE folders SET deleted_at = $1, updated_at = $1 WHERE id = $2")
             .bind(now)
             .bind(id)

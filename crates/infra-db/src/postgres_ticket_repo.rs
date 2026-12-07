@@ -121,6 +121,7 @@ impl PostgresTicketRepository {
         Ticket {
             id: row.get("id"),
             project_id: row.get("project_id"),
+            folder_id: row.try_get("folder_id").ok().flatten(),
             code: row.get("code"),
             title: row.get("title"),
             description_md: row.get("description_md"),
@@ -214,13 +215,14 @@ impl TicketRepository for PostgresTicketRepository {
     async fn create_ticket(&self, t: &Ticket) -> DomainResult<Ticket> {
         sqlx::query(
             "INSERT INTO tickets (
-                id, project_id, code, title, description_md, ticket_type, priority,
+                id, project_id, folder_id, code, title, description_md, ticket_type, priority,
                 column_id, kanban_position, source_page_id, start_date, due_date,
                 estimated_minutes, progress_percent, is_milestone, created_at, updated_at, deleted_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)",
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)",
         )
         .bind(t.id)
         .bind(t.project_id)
+        .bind(t.folder_id)
         .bind(&t.code)
         .bind(&t.title)
         .bind(&t.description_md)
@@ -247,9 +249,9 @@ impl TicketRepository for PostgresTicketRepository {
         sqlx::query(
             "UPDATE tickets SET
                 title = $1, description_md = $2, ticket_type = $3, priority = $4,
-                column_id = $5, kanban_position = $6, start_date = $7, due_date = $8,
-                estimated_minutes = $9, progress_percent = $10, is_milestone = $11, updated_at = $12
-             WHERE id = $13",
+                column_id = $5, kanban_position = $6, folder_id = $7, start_date = $8, due_date = $9,
+                estimated_minutes = $10, progress_percent = $11, is_milestone = $12, updated_at = $13
+             WHERE id = $14",
         )
         .bind(&t.title)
         .bind(&t.description_md)
@@ -257,6 +259,7 @@ impl TicketRepository for PostgresTicketRepository {
         .bind(Self::priority_to_str(t.priority))
         .bind(t.column_id)
         .bind(t.kanban_position)
+        .bind(t.folder_id)
         .bind(t.start_date)
         .bind(t.due_date)
         .bind(t.estimated_minutes)

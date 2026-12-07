@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import HybridEditor from '$lib/components/HybridEditor.svelte';
+  import { FoldersRepositoryFacade, flattenFolderTree } from '$lib/folders/store';
   import { TicketsRepositoryFacade } from '$lib/tickets/store';
   import { TICKET_TEMPLATES } from '$lib/tickets/templates';
   import type {
+    Folder,
     KanbanColumn,
     Priority,
     Project,
@@ -14,8 +16,11 @@
   } from '$lib/transport/client';
 
   const store = new TicketsRepositoryFacade();
+  const folderStore = new FoldersRepositoryFacade();
 
   let projects = $state<Project[]>([]);
+  let folders = $state<Folder[]>([]);
+  let folderTree = $derived(flattenFolderTree(folders));
   let selectedProjectId = $state<string | null>(null);
   let columns = $state<KanbanColumn[]>([]);
   let tickets = $state<Ticket[]>([]);
@@ -74,10 +79,28 @@
   }
 
   async function loadProjects() {
-    projects = await store.listProjects();
+    const [loadedProjects, loadedFolders] = await Promise.all([
+      store.listProjects(),
+      folderStore.listFolders()
+    ]);
+    projects = loadedProjects;
+    folders = loadedFolders;
     backendMode = store.backendMode;
-    if (!selectedProjectId && projects.length > 0) {
-      await selectProject(projects[0].id);
+
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const reqProject = params?.get('project');
+    const reqTicket = params?.get('ticket');
+
+    const initialProject =
+      (reqProject && projects.find((p) => p.id === reqProject)?.id) ||
+      (!selectedProjectId && projects.length > 0 ? projects[0].id : selectedProjectId);
+
+    if (initialProject) {
+      await selectProject(initialProject);
+      if (reqTicket) {
+        const target = tickets.find((t) => t.id === reqTicket);
+        if (target) await openTicket(target);
+      }
     }
   }
 
@@ -493,6 +516,22 @@
               <option value="medium">Moyenne</option>
               <option value="high">Haute</option>
               <option value="critical">Critique</option>
+            </select>
+          </label>
+          <label style="font-size: 0.8rem;">
+            Dossier
+            <select
+              class="uk-select uk-form-small"
+              value={activeTicket.folder_id ?? ''}
+              onchange={(e) => {
+                const v = (e.currentTarget as HTMLSelectElement).value;
+                handleUpdateActive({ folder_id: v === '' ? null : v });
+              }}
+            >
+              <option value="">Sans dossier (racine)</option>
+              {#each folderTree as node (node.folder.id)}
+                <option value={node.folder.id}>{node.pathLabel}</option>
+              {/each}
             </select>
           </label>
           <label style="font-size: 0.8rem;">

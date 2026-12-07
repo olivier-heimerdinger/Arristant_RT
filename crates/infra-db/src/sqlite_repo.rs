@@ -50,6 +50,7 @@ impl SqliteProjectRepository {
     fn map_row(row: &sqlx::sqlite::SqliteRow) -> DomainResult<Project> {
         let id_str: String = row.get("id");
         let ws_str: String = row.get("workspace_id");
+        let folder_str: Option<String> = row.try_get("folder_id").ok().flatten();
         let created_str: String = row.get("created_at");
         let updated_str: String = row.get("updated_at");
         let deleted_str: Option<String> = row.get("deleted_at");
@@ -63,6 +64,15 @@ impl SqliteProjectRepository {
                 provider: "sqlite".into(),
                 message: e.to_string(),
             })?,
+            folder_id: folder_str
+                .as_deref()
+                .map(|s| {
+                    Uuid::parse_str(s).map_err(|e| DomainError::Infrastructure {
+                        provider: "sqlite".into(),
+                        message: e.to_string(),
+                    })
+                })
+                .transpose()?,
             key: row.get("key"),
             name: row.get("name"),
             description: row.get("description"),
@@ -94,11 +104,12 @@ impl SqliteProjectRepository {
 impl ProjectRepository for SqliteProjectRepository {
     async fn create(&self, project: &Project) -> DomainResult<Project> {
         sqlx::query(
-            "INSERT INTO projects (id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO projects (id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(project.id.to_string())
         .bind(project.workspace_id.to_string())
+        .bind(project.folder_id.map(|u| u.to_string()))
         .bind(&project.key)
         .bind(&project.name)
         .bind(&project.description)
@@ -118,7 +129,7 @@ impl ProjectRepository for SqliteProjectRepository {
 
     async fn list(&self) -> DomainResult<Vec<Project>> {
         let rows = sqlx::query(
-            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE deleted_at IS NULL ORDER BY created_at DESC",
         )
         .fetch_all(&self.pool)
@@ -133,7 +144,7 @@ impl ProjectRepository for SqliteProjectRepository {
 
     async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE id = ? AND deleted_at IS NULL",
         )
         .bind(id.to_string())
@@ -149,7 +160,7 @@ impl ProjectRepository for SqliteProjectRepository {
 
     async fn find_by_key(&self, key: &str) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE key = ? AND deleted_at IS NULL",
         )
         .bind(key)
@@ -161,6 +172,25 @@ impl ProjectRepository for SqliteProjectRepository {
         })?;
 
         row.as_ref().map(Self::map_row).transpose()
+    }
+
+    async fn update(&self, project: &Project) -> DomainResult<Project> {
+        sqlx::query(
+            "UPDATE projects SET name = ?, description = ?, color = ?, folder_id = ?, updated_at = ? WHERE id = ?",
+        )
+        .bind(&project.name)
+        .bind(&project.description)
+        .bind(&project.color)
+        .bind(project.folder_id.map(|u| u.to_string()))
+        .bind(project.updated_at.to_rfc3339())
+        .bind(project.id.to_string())
+        .execute(&self.pool)
+        .await
+        .map_err(|e| DomainError::Infrastructure {
+            provider: "sqlite".into(),
+            message: e.to_string(),
+        })?;
+        Ok(project.clone())
     }
 
     async fn soft_delete(&self, id: Uuid) -> DomainResult<()> {
