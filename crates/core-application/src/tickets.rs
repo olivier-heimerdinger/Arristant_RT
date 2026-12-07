@@ -30,6 +30,7 @@ pub struct CreateTicketInput {
     pub start_date: Option<DateTime<Utc>>,
     pub due_date: Option<DateTime<Utc>>,
     pub estimated_minutes: Option<i32>,
+    pub remaining_minutes: Option<i32>,
     pub is_milestone: Option<bool>,
 }
 
@@ -46,6 +47,8 @@ pub struct UpdateTicketInput {
     pub start_date: Option<DateTime<Utc>>,
     pub due_date: Option<DateTime<Utc>>,
     pub estimated_minutes: Option<i32>,
+    #[serde(default, deserialize_with = "crate::folders::deserialize_double_option")]
+    pub remaining_minutes: Option<Option<i32>>,
     pub progress_percent: Option<u8>,
     pub is_milestone: Option<bool>,
 }
@@ -170,6 +173,7 @@ impl TicketService {
             start_date: input.start_date,
             due_date: input.due_date,
             estimated_minutes: input.estimated_minutes,
+            remaining_minutes: input.remaining_minutes,
             progress_percent: 0,
             is_milestone: input.is_milestone.unwrap_or(false),
             created_at: now,
@@ -220,6 +224,9 @@ impl TicketService {
         }
         if input.estimated_minutes.is_some() {
             ticket.estimated_minutes = input.estimated_minutes;
+        }
+        if let Some(next_raf) = input.remaining_minutes {
+            ticket.remaining_minutes = next_raf.map(|m| m.max(0));
         }
         if let Some(progress) = input.progress_percent {
             ticket.progress_percent = progress.min(100);

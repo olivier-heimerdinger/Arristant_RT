@@ -199,6 +199,7 @@ export interface Ticket {
   start_date: string | null;
   due_date: string | null;
   estimated_minutes: number | null;
+  remaining_minutes: number | null;
   progress_percent: number;
   is_milestone: boolean;
   created_at: string;
@@ -234,6 +235,7 @@ export interface CreateTicketInput {
   start_date?: string | null;
   due_date?: string | null;
   estimated_minutes?: number | null;
+  remaining_minutes?: number | null;
   is_milestone?: boolean;
 }
 
@@ -248,6 +250,7 @@ export interface UpdateTicketInput {
   start_date?: string | null;
   due_date?: string | null;
   estimated_minutes?: number | null;
+  remaining_minutes?: number | null;
   progress_percent?: number;
   is_milestone?: boolean;
 }
