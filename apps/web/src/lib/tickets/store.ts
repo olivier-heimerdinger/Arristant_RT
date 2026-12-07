@@ -8,6 +8,7 @@ import {
   type Ticket,
   type TimeEntry,
   type TransportClient,
+  type UpdateProjectInput,
   type UpdateTicketInput
 } from '$lib/transport/client';
 
@@ -48,6 +49,7 @@ function seedLocal(): LocalKanbanDb {
     projects: [
       {
         id: projectId,
+        folder_id: null,
         key: 'RT',
         name: 'Assistant R.T.',
         description: 'Projet par défaut (mode local)',
@@ -62,6 +64,7 @@ function seedLocal(): LocalKanbanDb {
       {
         id: newId(),
         project_id: projectId,
+        folder_id: null,
         code: 'RT-1',
         title: 'Configurer le tableau Kanban',
         description_md: '## Objectif\nTester le glisser-déposer et la limite WIP.',
@@ -123,6 +126,31 @@ export class TicketsRepositoryFacade {
       this.backendMode = 'browser-local';
       return loadLocal().projects.filter((p) => !p.deleted_at);
     }
+  }
+
+  async updateProject(id: string, input: UpdateProjectInput): Promise<Project> {
+    if (this.backendMode === 'rust-backend') {
+      try {
+        return await this.client.updateProject(id, input);
+      } catch {
+        this.backendMode = 'browser-local';
+      }
+    }
+    const db = loadLocal();
+    const idx = db.projects.findIndex((p) => p.id === id);
+    if (idx === -1) throw new Error('Projet introuvable');
+    const prev = db.projects[idx];
+    const updated: Project = {
+      ...prev,
+      name: input.name !== undefined ? input.name.trim() : prev.name,
+      description: input.description !== undefined ? input.description : prev.description,
+      color: input.color ?? prev.color,
+      folder_id: input.folder_id !== undefined ? input.folder_id : prev.folder_id ?? null,
+      updated_at: nowIso()
+    };
+    db.projects[idx] = updated;
+    saveLocal(db);
+    return updated;
   }
 
   async listColumns(projectId: string): Promise<KanbanColumn[]> {
@@ -223,6 +251,7 @@ export class TicketsRepositoryFacade {
     const ticket: Ticket = {
       id: newId(),
       project_id: input.project_id,
+      folder_id: input.folder_id ?? null,
       code: `${key}-${count}`,
       title: input.title.trim(),
       description_md: input.description_md ?? '',
@@ -256,9 +285,11 @@ export class TicketsRepositoryFacade {
     const db = loadLocal();
     const idx = db.tickets.findIndex((t) => t.id === id);
     if (idx === -1) throw new Error('Ticket introuvable');
+    const prev = db.tickets[idx];
     const updated: Ticket = {
-      ...db.tickets[idx],
+      ...prev,
       ...input,
+      folder_id: input.folder_id !== undefined ? input.folder_id : prev.folder_id ?? null,
       updated_at: nowIso()
     };
     db.tickets[idx] = updated;

@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `1.2.0` (Sprints 1 à 10 : Dossiers Hiérarchiques & Gestion Complète des Docs)  
+> **Version du document** : `1.3.0` (Sprints 1 à 11 : Dossiers, Fichiers & Pointeurs Croisés)  
 > Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Docker/Podman).
 
 ---
@@ -75,6 +75,8 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
 2. **Espace Documentation & Dossiers Hiérarchiques (`/docs`)** *(enrichi Sprint 10)* :
    - **Dossiers & Sous-dossiers** : créez des dossiers à la racine ou en sous-dossier du dossier actif (`Créer dans « ... »`). Cliquez sur **`⚙`** à côté d'un dossier pour le **Renommer**, le **Déplacer** dans un autre dossier ou à la racine (les boucles circulaires sont automatiquement bloquées), ou le **Supprimer** (les sous-dossiers et documents contenus sont replacés à la racine sans perte).
    - **Gestion complète des Documents** : créez un document directement dans le dossier sélectionné, **Renommez-le** depuis le champ titre, **Déplacez-le** vers n'importe quel dossier (ou autre domaine/section) via les menus déroulants dédiés, ou **Supprimez-le** avec confirmation en 2 clics.
+   - **Fichiers, Tickets & Projets dans les Dossiers** *(Sprint 11)* : utilisez les onglets **`📎 Fichiers`**, **`🎫 Tickets`** et **`📦 Projets`** en haut de `/docs` pour téléverser tout type de fichier dans un dossier, classer vos tickets et projets dans l'arborescence, et ouvrir la fiche d'un projet pour y rédiger sa description enrichie.
+   - **Pointeurs croisés (`📌 Pointer`)** *(Sprint 11)* : dans n'importe quel **Doc**, **Ticket** ou **Fiche Projet**, cliquez sur **`📌 Pointer`** dans la barre d'outils de l'éditeur hybride (ou sur `📌 Dans doc` / `Copier lien` depuis les listes) pour insérer un lien cliquable direct vers un **Fichier**, un **Doc**, un **Ticket** ou un **Projet**.
    - Consultez le **Sommaire automatique** généré en temps réel depuis vos titres `#`, `##`, `###`, exportez en **`.md` / `.html` / `.pdf`**, ou déclenchez une **Réindexation Meilisearch**.
 
 ### 3.4. Planification Projet — Vue MS Project / Gantt *(Disponible — Sprint 5)*

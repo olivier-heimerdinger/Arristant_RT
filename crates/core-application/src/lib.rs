@@ -4,6 +4,7 @@
 //! les détails d'implémentation (Tauri, Axum, SQLite, PostgreSQL, etc.).
 
 pub mod ai;
+pub mod files;
 pub mod folders;
 pub mod gantt;
 pub mod health;

@@ -45,6 +45,7 @@ pub enum Priority {
 pub struct Ticket {
     pub id: Uuid,
     pub project_id: Uuid,
+    pub folder_id: Option<Uuid>,
     pub code: String,
     pub title: String,
     pub description_md: String,

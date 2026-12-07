@@ -124,6 +124,7 @@ impl SqliteTicketRepository {
     }
 
     fn map_ticket(row: &sqlx::sqlite::SqliteRow) -> DomainResult<Ticket> {
+        let folder_id: Option<String> = row.try_get("folder_id").ok().flatten();
         let source_page_id: Option<String> = row.get("source_page_id");
         let start_date: Option<String> = row.get("start_date");
         let due_date: Option<String> = row.get("due_date");
@@ -135,6 +136,7 @@ impl SqliteTicketRepository {
         Ok(Ticket {
             id: Self::parse_uuid(&row.get::<String, _>("id"))?,
             project_id: Self::parse_uuid(&row.get::<String, _>("project_id"))?,
+            folder_id: folder_id.as_deref().map(Self::parse_uuid).transpose()?,
             code: row.get("code"),
             title: row.get("title"),
             description_md: row.get("description_md"),
@@ -228,13 +230,14 @@ impl TicketRepository for SqliteTicketRepository {
     async fn create_ticket(&self, t: &Ticket) -> DomainResult<Ticket> {
         sqlx::query(
             "INSERT INTO tickets (
-                id, project_id, code, title, description_md, ticket_type, priority,
+                id, project_id, folder_id, code, title, description_md, ticket_type, priority,
                 column_id, kanban_position, source_page_id, start_date, due_date,
                 estimated_minutes, progress_percent, is_milestone, created_at, updated_at, deleted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(t.id.to_string())
         .bind(t.project_id.to_string())
+        .bind(t.folder_id.map(|u| u.to_string()))
         .bind(&t.code)
         .bind(&t.title)
         .bind(&t.description_md)
@@ -261,7 +264,7 @@ impl TicketRepository for SqliteTicketRepository {
         sqlx::query(
             "UPDATE tickets SET
                 title = ?, description_md = ?, ticket_type = ?, priority = ?,
-                column_id = ?, kanban_position = ?, start_date = ?, due_date = ?,
+                column_id = ?, kanban_position = ?, folder_id = ?, start_date = ?, due_date = ?,
                 estimated_minutes = ?, progress_percent = ?, is_milestone = ?, updated_at = ?
              WHERE id = ?",
         )
@@ -271,6 +274,7 @@ impl TicketRepository for SqliteTicketRepository {
         .bind(Self::priority_to_str(t.priority))
         .bind(t.column_id.to_string())
         .bind(t.kanban_position)
+        .bind(t.folder_id.map(|u| u.to_string()))
         .bind(t.start_date.map(|d| d.to_rfc3339()))
         .bind(t.due_date.map(|d| d.to_rfc3339()))
         .bind(t.estimated_minutes)

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PointerPicker from '$lib/components/PointerPicker.svelte';
   import { exportAsHtml, exportAsMarkdown, exportAsPdf } from '$lib/editor/export';
   import { htmlToMarkdown, markdownToHtml } from '$lib/editor/markdown';
   import { resolveApiBaseUrl } from '$lib/transport/client';
@@ -26,8 +27,9 @@
   let textareaEl = $state<HTMLTextAreaElement | null>(null);
   let fileInputEl = $state<HTMLInputElement | null>(null);
 
-  // Barre rapide d'insertion d'URL
+  // Barre rapide d'insertion d'URL & sélecteur de pointeurs
   let showLinkBar = $state(false);
+  let showPointerPicker = $state(false);
   let linkLabel = $state('');
   let linkUrl = $state('https://');
   let mediaNotice = $state('');
@@ -190,7 +192,8 @@
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('- ', '', 'Élément')} title="Liste à puces">Liste</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('- [ ] ', '', 'Action à faire')} title="Checklist">☑ Tâche</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('> ', '', 'Note importante')} title="Citation">Citation</button>
-      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (showLinkBar = !showLinkBar)} title="Insérer une URL">🔗 URL</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showLinkBar = !showLinkBar; showPointerPicker = false; }} title="Insérer une URL">🔗 URL</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showPointerPicker = !showPointerPicker; showLinkBar = false; }} title="Pointer un fichier, doc, ticket ou projet">📌 Pointer</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => fileInputEl?.click()} title="Insérer une image ou un fichier SVG (vous pouvez aussi coller avec ⌘V / Ctrl+V)">🖼️ Image / SVG</button>
       <button
         type="button"
@@ -274,6 +277,17 @@
       <button type="submit" class="uk-button uk-button-primary uk-button-small">Insérer</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (showLinkBar = false)}>Annuler</button>
     </form>
+  {/if}
+
+  {#if showPointerPicker}
+    <PointerPicker
+      onpick={(snippet, item) => {
+        insertAtCursor(snippet);
+        mediaNotice = `Pointeur « ${item.label} » inséré`;
+        showPointerPicker = false;
+      }}
+      onclose={() => (showPointerPicker = false)}
+    />
   {/if}
 
   <div class="rt-editor-body" class:rt-editor-split={mode === 'split'}>

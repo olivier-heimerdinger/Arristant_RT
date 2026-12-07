@@ -16,6 +16,7 @@ export interface SystemHealth {
 
 export interface Project {
   id: string;
+  folder_id: string | null;
   key: string;
   name: string;
   description: string | null;
@@ -30,6 +31,39 @@ export interface CreateProjectInput {
   name: string;
   description?: string | null;
   color?: string | null;
+  folder_id?: string | null;
+}
+
+export interface UpdateProjectInput {
+  name?: string;
+  description?: string | null;
+  color?: string;
+  folder_id?: string | null;
+}
+
+export interface StoredFile {
+  id: string;
+  workspace_id: string;
+  folder_id: string | null;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  storage_key: string;
+  created_at: string;
+  /** Optionnel : dataUrl local si stocké hors-ligne dans le navigateur */
+  local_data_url?: string;
+}
+
+export interface UploadFileInput {
+  filename: string;
+  mime_type?: string;
+  data_base64: string;
+  folder_id?: string | null;
+}
+
+export interface UpdateFileInput {
+  filename?: string;
+  folder_id?: string | null;
 }
 
 export interface Notebook {
@@ -153,6 +187,7 @@ export interface KanbanColumn {
 export interface Ticket {
   id: string;
   project_id: string;
+  folder_id: string | null;
   code: string;
   title: string;
   description_md: string;
@@ -189,6 +224,7 @@ export interface CreateColumnInput {
 
 export interface CreateTicketInput {
   project_id: string;
+  folder_id?: string | null;
   title: string;
   description_md?: string;
   ticket_type?: TicketType;
@@ -208,6 +244,7 @@ export interface UpdateTicketInput {
   priority?: Priority;
   column_id?: string;
   kanban_position?: number;
+  folder_id?: string | null;
   start_date?: string | null;
   due_date?: string | null;
   estimated_minutes?: number | null;
@@ -333,7 +370,13 @@ export interface TransportClient {
   createWorkspace(input: CreateWorkspaceInput): Promise<Workspace>;
   listProjects(): Promise<Project[]>;
   createProject(input: CreateProjectInput): Promise<Project>;
+  updateProject(id: string, input: UpdateProjectInput): Promise<Project>;
   deleteProject(id: string): Promise<void>;
+
+  listFiles(): Promise<StoredFile[]>;
+  uploadFile(input: UploadFileInput): Promise<StoredFile>;
+  updateFile(id: string, input: UpdateFileInput): Promise<StoredFile>;
+  deleteFile(id: string): Promise<void>;
 
   listNotebooks(): Promise<Notebook[]>;
   createNotebook(input: CreateNotebookInput): Promise<Notebook>;
@@ -455,8 +498,40 @@ export class HttpTransportClient implements TransportClient {
     });
   }
 
+  updateProject(id: string, input: UpdateProjectInput): Promise<Project> {
+    return this.requestJson<Project>(`/projects/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
   deleteProject(id: string): Promise<void> {
     return this.requestVoid(`/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  listFiles(): Promise<StoredFile[]> {
+    return this.requestJson<StoredFile[]>('/files');
+  }
+
+  uploadFile(input: UploadFileInput): Promise<StoredFile> {
+    return this.requestJson<StoredFile>('/files', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  updateFile(id: string, input: UpdateFileInput): Promise<StoredFile> {
+    return this.requestJson<StoredFile>(`/files/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  deleteFile(id: string): Promise<void> {
+    return this.requestVoid(`/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   listNotebooks(): Promise<Notebook[]> {
@@ -685,8 +760,28 @@ export class TauriTransportClient implements TransportClient {
     return this.invoke<Project>('create_project', { input });
   }
 
+  updateProject(id: string, input: UpdateProjectInput): Promise<Project> {
+    return this.invoke<Project>('update_project', { id, input });
+  }
+
   deleteProject(id: string): Promise<void> {
     return this.invoke<void>('delete_project', { id });
+  }
+
+  listFiles(): Promise<StoredFile[]> {
+    return this.invoke<StoredFile[]>('list_files');
+  }
+
+  uploadFile(input: UploadFileInput): Promise<StoredFile> {
+    return this.invoke<StoredFile>('upload_file', { input });
+  }
+
+  updateFile(id: string, input: UpdateFileInput): Promise<StoredFile> {
+    return this.invoke<StoredFile>('update_file', { id, input });
+  }
+
+  deleteFile(id: string): Promise<void> {
+    return this.invoke<void>('delete_file', { id });
   }
 
   listNotebooks(): Promise<Notebook[]> {

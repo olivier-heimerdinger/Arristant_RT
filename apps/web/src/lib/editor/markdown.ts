@@ -45,14 +45,17 @@ function renderInline(line: string): string {
     return `%%RT_PH_${idx}%%`;
   });
 
-  // Protéger les liens Markdown [label](https://...)
-  working = working.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) => {
-    const idx = placeholders.length;
-    placeholders.push(
-      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
-    );
-    return `%%RT_PH_${idx}%%`;
-  });
+  // Protéger les liens Markdown externes [label](https://...) et internes [label](/docs..., /kanban..., /api/v1/attachments/...)
+  working = working.replace(
+    /\[([^\]]+)\]\(((?:https?:\/\/|\/(?:docs|kanban|notes|gantt|api\/v1\/attachments))[^\s)]+)\)/g,
+    (_m, label: string, url: string) => {
+      const idx = placeholders.length;
+      const isExternal = /^https?:\/\//i.test(url) || url.startsWith('/api/v1/attachments/');
+      const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+      placeholders.push(`<a href="${escapeHtml(url)}"${attrs}>${escapeHtml(label)}</a>`);
+      return `%%RT_PH_${idx}%%`;
+    }
+  );
 
   // Échapper le reste
   let out = escapeHtml(working);

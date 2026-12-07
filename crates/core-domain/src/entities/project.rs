@@ -11,6 +11,7 @@ pub struct Project {
     pub id: Uuid,
     #[serde(default = "default_workspace_id")]
     pub workspace_id: Uuid,
+    pub folder_id: Option<Uuid>,
     /// Clé courte en majuscules servant de préfixe aux tickets (ex: `INFRA`, `ERP`).
     pub key: String,
     pub name: String,
@@ -57,6 +58,7 @@ impl Project {
         Ok(Self {
             id: Uuid::now_v7(),
             workspace_id: DEFAULT_WORKSPACE_ID,
+            folder_id: None,
             key: normalized_key,
             name: trimmed_name,
             description: description.map(|d| d.trim().to_string()).filter(|d| !d.is_empty()),
