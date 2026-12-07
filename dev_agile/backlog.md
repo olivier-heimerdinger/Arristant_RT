@@ -69,3 +69,19 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P9-01** : Table `workspaces` + colonne `workspace_id` (`202612060002_workspaces.sql` SQLite & PostgreSQL) + provisioning automatique par `Remote-User` Authelia.
 - [x] **P9-02** : Cloisonnement complet (`workspace_id` + contrôle d'accès `X-Workspace-Id`) sur Projets, Carnets, Pages, Tickets, Kanban et Gantt.
 - [x] **P9-03** : Sélecteur d'espace et bouton `+ Invité` dans la barre latérale + ADR-0006 & Guide Utilisateur `v1.1.0`.
+
+---
+
+## Phase 10 — Arborescence de Dossiers & Gestion Complète des Docs (Sprint 10)
+- [x] **P10-01** : Migration `202612070003_folders.sql` (SQLite & PostgreSQL) : table `folders` hiérarchique (`parent_folder_id`, `workspace_id`) + `folder_id` sur `pages`, `projects`, `tickets`, `attachments`.
+- [x] **P10-02** : CRUD Dossiers (`FolderService` + détection anti-cycle lors du déplacement) + déplacement/renommage/suppression de Documents (Axum & Tauri 2).
+- [x] **P10-03** : Interface `/docs` complète : créer, renommer, déplacer et supprimer Dossiers (et sous-dossiers) et Documents.
+
+## Phase 11 — Gestionnaire de Fichiers, Classement Unifié & Liens Croisés (Sprint 11)
+- [ ] **P11-01** : Upload & listage de fichiers dans les dossiers (`attachments.folder_id`) + pointeurs cliquables vers docs, tickets et projets.
+- [ ] **P11-02** : Listage & classement des Tickets et Projets dans les dossiers + sélecteur de pointeurs (`[[doc]]`, `[[file]]`, `[[ticket]]`, `[[project]]`) dans `HybridEditor`.
+
+## Phase 12 — Lanceur de Programmes & Workflows PDF Bidirectionnels (Sprint 12)
+- [ ] **P12-01** : Ouverture de programmes depuis docs, projets et tickets (URI schemes en Web + exécution native sécurisée Tauri 2).
+- [ ] **P12-02** : Export PDF complet depuis Docs, Projets (synthèse) et Tickets (fiche détaillée).
+- [ ] **P12-03** : Import PDF → extraction texte & génération assistée de Doc, Projet ou Ticket.

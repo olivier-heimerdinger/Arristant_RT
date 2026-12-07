@@ -52,6 +52,8 @@ pub struct Page {
     pub id: Uuid,
     pub section_id: Uuid,
     pub parent_page_id: Option<Uuid>,
+    #[serde(default)]
+    pub folder_id: Option<Uuid>,
     pub title: String,
     pub slug: String,
     pub content_md: String,

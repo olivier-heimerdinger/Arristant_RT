@@ -56,10 +56,35 @@ export interface Section {
   deleted_at: string | null;
 }
 
+export interface Folder {
+  id: string;
+  workspace_id: string;
+  parent_folder_id: string | null;
+  name: string;
+  color: string;
+  position: number;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export interface CreateFolderInput {
+  parent_folder_id?: string | null;
+  name: string;
+  color?: string | null;
+}
+
+export interface UpdateFolderInput {
+  name?: string;
+  color?: string;
+  parent_folder_id?: string | null;
+}
+
 export interface Page {
   id: string;
   section_id: string;
   parent_page_id: string | null;
+  folder_id: string | null;
   title: string;
   slug: string;
   content_md: string;
@@ -95,6 +120,7 @@ export interface CreateSectionInput {
 export interface CreatePageInput {
   section_id: string;
   parent_page_id?: string | null;
+  folder_id?: string | null;
   title: string;
   content_md?: string;
   kind?: 'note' | 'doc';
@@ -103,6 +129,8 @@ export interface CreatePageInput {
 export interface UpdatePageInput {
   title?: string;
   content_md?: string;
+  section_id?: string;
+  folder_id?: string | null;
   is_pinned?: boolean;
   save_revision?: boolean;
   revision_summary?: string | null;
@@ -321,6 +349,11 @@ export interface TransportClient {
   deletePage(id: string): Promise<void>;
   listPageRevisions(pageId: string): Promise<PageRevision[]>;
 
+  listFolders(): Promise<Folder[]>;
+  createFolder(input: CreateFolderInput): Promise<Folder>;
+  updateFolder(id: string, input: UpdateFolderInput): Promise<Folder>;
+  deleteFolder(id: string): Promise<void>;
+
   listKanbanColumns(projectId: string): Promise<KanbanColumn[]>;
   createKanbanColumn(input: CreateColumnInput): Promise<KanbanColumn>;
   listTickets(projectId: string): Promise<Ticket[]>;
@@ -484,6 +517,30 @@ export class HttpTransportClient implements TransportClient {
 
   listPageRevisions(pageId: string): Promise<PageRevision[]> {
     return this.requestJson<PageRevision[]>(`/pages/${encodeURIComponent(pageId)}/revisions`);
+  }
+
+  listFolders(): Promise<Folder[]> {
+    return this.requestJson<Folder[]>('/folders');
+  }
+
+  createFolder(input: CreateFolderInput): Promise<Folder> {
+    return this.requestJson<Folder>('/folders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  updateFolder(id: string, input: UpdateFolderInput): Promise<Folder> {
+    return this.requestJson<Folder>(`/folders/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+  }
+
+  deleteFolder(id: string): Promise<void> {
+    return this.requestVoid(`/folders/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   listKanbanColumns(projectId: string): Promise<KanbanColumn[]> {
@@ -674,6 +731,22 @@ export class TauriTransportClient implements TransportClient {
 
   listPageRevisions(pageId: string): Promise<PageRevision[]> {
     return this.invoke<PageRevision[]>('list_page_revisions', { pageId });
+  }
+
+  listFolders(): Promise<Folder[]> {
+    return this.invoke<Folder[]>('list_folders');
+  }
+
+  createFolder(input: CreateFolderInput): Promise<Folder> {
+    return this.invoke<Folder>('create_folder', { input });
+  }
+
+  updateFolder(id: string, input: UpdateFolderInput): Promise<Folder> {
+    return this.invoke<Folder>('update_folder', { id, input });
+  }
+
+  deleteFolder(id: string): Promise<void> {
+    return this.invoke<void>('delete_folder', { id });
   }
 
   listKanbanColumns(projectId: string): Promise<KanbanColumn[]> {

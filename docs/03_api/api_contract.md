@@ -72,9 +72,9 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Créer une section | `POST /api/v1/sections` | `invoke("create_section", { input })` |
 | Archiver une section | `DELETE /api/v1/sections/{id}` | `invoke("delete_section", { id })` |
 | Lister les pages d'une section | `GET /api/v1/pages?section_id={id}` | `invoke("list_pages", { sectionId })` |
-| Créer une page / sous-page | `POST /api/v1/pages` | `invoke("create_page", { input })` |
-| Modifier une page (autosave / révision) | `PATCH /api/v1/pages/{id}` | `invoke("update_page", { id, input })` |
-| Archiver une page | `DELETE /api/v1/pages/{id}` | `invoke("delete_page", { id })` |
+| Créer une page / sous-page (avec `folder_id` optionnel) | `POST /api/v1/pages` | `invoke("create_page", { input })` |
+| Modifier / renommer / déplacer une page (`title`, `section_id`, `folder_id`, `content_md`) | `PATCH /api/v1/pages/{id}` | `invoke("update_page", { id, input })` |
+| Archiver / supprimer une page ou un document | `DELETE /api/v1/pages/{id}` | `invoke("delete_page", { id })` |
 | Lister les révisions d'une page | `GET /api/v1/pages/{id}/revisions` | `invoke("list_page_revisions", { pageId })` |
 
 ---
@@ -130,3 +130,14 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | :--- | :--- |
 | Uploader une image ou un SVG (`base64`) | `POST /api/v1/attachments` |
 | Télécharger / afficher une pièce jointe | `GET /api/v1/attachments/{key}` |
+
+---
+
+## 9. Dossiers Hiérarchiques (`Folder`) *(Sprint 10)*
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Lister les dossiers de l'espace actif | `GET /api/v1/folders` | `invoke("list_folders")` |
+| Créer un dossier ou sous-dossier | `POST /api/v1/folders` | `invoke("create_folder", { input })` |
+| Renommer ou déplacer un dossier (anti-cycle) | `PATCH /api/v1/folders/{id}` | `invoke("update_folder", { id, input })` |
+| Supprimer un dossier *(détache sous-dossiers & docs à la racine)* | `DELETE /api/v1/folders/{id}` | `invoke("delete_folder", { id })` |

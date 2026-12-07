@@ -98,3 +98,13 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : entité `Workspace`, `WorkspaceRepository`, `WorkspaceService`, `X-Workspace-Id` vérifié sur Axum, endpoints `GET/POST /api/v1/workspaces` et commandes IPC Tauri 2.
   - Frontend SvelteKit : en-tête automatique `X-Workspace-Id` dans `client.ts`, sélecteur d'espace actif et création `+ Invité` dans `+layout.svelte`.
   - Documentation : `docs/02_architecture/adr/0006-multi-workspace-guest-isolation.md`, `docs/guide_utilisateur.md` (`v1.1.0`), `important/done/20261206_Sprint9_Espaces_Invites.md`.
+
+## 2026-12-07
+
+### Sprint 10 — Dossiers Hiérarchiques & Gestion Complète des Documents (`feature/sprint-10-folders-docs`)
+- **Action** : Implémentation des 7 premières fonctionnalités de `important/todo/FEATURES.md` (CRUD complet des Dossiers hiérarchiques et actions Renommer / Déplacer / Supprimer sur les Documents).
+- **Livrables** :
+  - Migrations SQL : `202612070003_folders.sql` (SQLite & PostgreSQL : table `folders` + colonne `folder_id` sur `pages`, `projects`, `tickets`, `attachments`).
+  - Backend Rust : entité `Folder`, `FolderRepository`, `FolderService` (avec détection anti-cycle `would_create_folder_cycle` et désérialisation double-option `null`), dépôts `SqliteFolderRepository` & `PostgresFolderRepository`, routes REST `/api/v1/folders` et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `FoldersRepositoryFacade` (`store.ts` + tests Vitest `folders.test.ts`), enrichissement de `TransportClient` et refonte de `/docs` (arborescence dossiers/sous-dossiers, création/renommage/déplacement/suppression dossiers & documents).
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.2.0`), `important/done/20261207_Sprint10_Dossiers_Docs.md`.

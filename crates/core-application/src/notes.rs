@@ -27,6 +27,7 @@ pub struct CreateSectionInput {
 pub struct CreatePageInput {
     pub section_id: Uuid,
     pub parent_page_id: Option<Uuid>,
+    pub folder_id: Option<Uuid>,
     pub title: String,
     pub content_md: Option<String>,
     pub kind: Option<PageKind>,
@@ -36,6 +37,9 @@ pub struct CreatePageInput {
 pub struct UpdatePageInput {
     pub title: Option<String>,
     pub content_md: Option<String>,
+    pub section_id: Option<Uuid>,
+    #[serde(default, deserialize_with = "crate::folders::deserialize_double_option")]
+    pub folder_id: Option<Option<Uuid>>,
     pub is_pinned: Option<bool>,
     pub save_revision: Option<bool>,
     pub revision_summary: Option<String>,
@@ -146,6 +150,7 @@ impl NoteService {
             id: Uuid::now_v7(),
             section_id: input.section_id,
             parent_page_id: input.parent_page_id,
+            folder_id: input.folder_id,
             title,
             slug: if slug.is_empty() { "sans-titre".into() } else { slug },
             content_md: input.content_md.unwrap_or_default(),
@@ -182,6 +187,12 @@ impl NoteService {
         }
         if let Some(content_md) = input.content_md {
             page.content_md = content_md;
+        }
+        if let Some(section_id) = input.section_id {
+            page.section_id = section_id;
+        }
+        if let Some(folder_id) = input.folder_id {
+            page.folder_id = folder_id;
         }
         if let Some(is_pinned) = input.is_pinned {
             page.is_pinned = is_pinned;

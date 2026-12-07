@@ -1,11 +1,22 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
+use crate::entities::folder::Folder;
 use crate::entities::note::{Notebook, Page, PageRevision, Section};
 use crate::entities::project::Project;
 use crate::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
 use crate::entities::workspace::Workspace;
 use crate::error::DomainResult;
+
+/// Port de persistance des dossiers hiérarchiques (SQLite & PostgreSQL).
+#[async_trait]
+pub trait FolderRepository: Send + Sync {
+    async fn list_by_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Folder>>;
+    async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Folder>>;
+    async fn create(&self, folder: &Folder) -> DomainResult<Folder>;
+    async fn update(&self, folder: &Folder) -> DomainResult<Folder>;
+    async fn soft_delete(&self, id: Uuid) -> DomainResult<()>;
+}
 
 /// Port de persistance des espaces de travail (Principal & Invités).
 #[async_trait]
