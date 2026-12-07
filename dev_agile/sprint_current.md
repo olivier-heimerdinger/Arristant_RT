@@ -1,10 +1,5 @@
-# Sprint Actif — Sprint 12 Terminé (Toutes les 14 Features livrées sur `develop`)
+# Sprint Actif — Sprint 13 Terminé (Gantt Horaire, Temps Passé, RAF & Correctif Timeline — v1.2.1)
 
-## Bilan Global (Phases 0 à 12 Terminées)
-- [x] **Phases 0 à 9** : Architecture Hexagonale Duale, Notes OneNote, Éditeur Hybride, Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T., Traefik TLS + Authelia `ForwardAuth`, Espaces Invités multi-utilisateur.
-- [x] **Sprint 10** : Dossiers hiérarchiques (CRUD + anti-cycle) & gestion complète des Docs (renommer, déplacer, supprimer).
-- [x] **Sprint 11** : Gestionnaire de Fichiers dans les dossiers, classement unifié (Docs, Fichiers, Tickets, Projets) et Pointeurs croisés (`📌 Pointer`).
-- [x] **Sprint 12** : **Lanceur de programmes** (`🚀 Programme`, URI schemes + Tauri 2 natif `launch_program`), **Export PDF complet** (Docs, Projets, Tickets) et **Import PDF → Doc / Ticket / Projet** (`pdfjs-dist`).
-
-## Prochaine étape
-- Recette des Sprints 10, 11 et 12, puis merge `develop` → `main` et mise à jour sur le serveur homelab (`rt.nshotech.at`) dès votre feu vert !
+## Bilan Global
+- [x] **Phases 0 à 12** : Poste R.T. complet + 14/14 fonctionnalités `important/todo/FEATURES.md`.
+- [x] **Sprint 13 (v1.2.1)** : Correctif exact de la timeline Gantt (zéro fausse barre sur tâches non datées, quadrillage aligné, repère Maintenant, échelle horaire `Jour (h)`), gestion horaire (`datetime-local`), **Temps estimé**, **Temps passé** et **RAF (Reste À Faire)** + détection de dérive sur `/gantt` et `/kanban`.

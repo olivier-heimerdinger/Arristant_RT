@@ -148,6 +148,7 @@ impl SqliteTicketRepository {
             start_date: start_date.as_deref().map(Self::parse_dt).transpose()?,
             due_date: due_date.as_deref().map(Self::parse_dt).transpose()?,
             estimated_minutes: row.get("estimated_minutes"),
+            remaining_minutes: row.try_get("remaining_minutes").ok().flatten(),
             progress_percent: progress.clamp(0, 100) as u8,
             is_milestone: row.get::<i64, _>("is_milestone") != 0,
             created_at: Self::parse_dt(&row.get::<String, _>("created_at"))?,
@@ -232,8 +233,8 @@ impl TicketRepository for SqliteTicketRepository {
             "INSERT INTO tickets (
                 id, project_id, folder_id, code, title, description_md, ticket_type, priority,
                 column_id, kanban_position, source_page_id, start_date, due_date,
-                estimated_minutes, progress_percent, is_milestone, created_at, updated_at, deleted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                estimated_minutes, remaining_minutes, progress_percent, is_milestone, created_at, updated_at, deleted_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(t.id.to_string())
         .bind(t.project_id.to_string())
@@ -249,6 +250,7 @@ impl TicketRepository for SqliteTicketRepository {
         .bind(t.start_date.map(|d| d.to_rfc3339()))
         .bind(t.due_date.map(|d| d.to_rfc3339()))
         .bind(t.estimated_minutes)
+        .bind(t.remaining_minutes)
         .bind(i64::from(t.progress_percent))
         .bind(if t.is_milestone { 1 } else { 0 })
         .bind(t.created_at.to_rfc3339())
@@ -265,7 +267,7 @@ impl TicketRepository for SqliteTicketRepository {
             "UPDATE tickets SET
                 title = ?, description_md = ?, ticket_type = ?, priority = ?,
                 column_id = ?, kanban_position = ?, folder_id = ?, start_date = ?, due_date = ?,
-                estimated_minutes = ?, progress_percent = ?, is_milestone = ?, updated_at = ?
+                estimated_minutes = ?, remaining_minutes = ?, progress_percent = ?, is_milestone = ?, updated_at = ?
              WHERE id = ?",
         )
         .bind(&t.title)
@@ -278,6 +280,7 @@ impl TicketRepository for SqliteTicketRepository {
         .bind(t.start_date.map(|d| d.to_rfc3339()))
         .bind(t.due_date.map(|d| d.to_rfc3339()))
         .bind(t.estimated_minutes)
+        .bind(t.remaining_minutes)
         .bind(i64::from(t.progress_percent))
         .bind(if t.is_milestone { 1 } else { 0 })
         .bind(t.updated_at.to_rfc3339())

@@ -123,3 +123,11 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Export PDF complet : `exportTicketAsPdf` et `exportProjectAsPdf` dans `apps/web/src/lib/editor/export.ts`, boutons 1-clic dans `/docs` (Docs, Tickets, Projets) et `/kanban` (Ticket actif & `PDF Projet`).
   - Import PDF : module `apps/web/src/lib/pdf/importer.ts` (`pdfjs-dist` + tests Vitest `importer.test.ts`), panneau `PdfImportModal.svelte` et bouton `📥 Importer PDF` dans `/docs` pour générer un Document, un Ticket ou un Projet depuis n'importe quel PDF.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.4.0`), `important/done/20261207_Sprint12_Programmes_PDF.md`.
+
+### Sprint 13 — Correctif Timeline Gantt, Gestion Horaire, Temps Passé & RAF (`feature/sprint-13-gantt-time-raf`)
+- **Action** : Correction de l'alignement chronologique du Gantt (plus de fausses barres pour les tâches sans date, quadrillage aligné, marqueur Maintenant, vue horaire `Jour (h)`) et ajout de la gestion complète **Temps horaire / Estimé / Temps passé / RAF** sur `/gantt` et `/kanban`.
+- **Livrables** :
+  - Migrations SQL : `202612070004_ticket_raf.sql` (SQLite & PostgreSQL : colonne `remaining_minutes` sur `tickets`).
+  - Backend Rust : `remaining_minutes` sur `Ticket`, `CreateTicketInput`, `UpdateTicketInput` (avec `deserialize_double_option` pour revenir en mode auto) et dépôts SQLite/PostgreSQL.
+  - Frontend SvelteKit : module `apps/web/src/lib/tickets/time.ts` (+ 3 tests Vitest `time.test.ts`), refonte `/gantt` (dates/heures `datetime-local`, échelles `Jour (h)` → `Trimestre`, colonnes Estimé/Passé/RAF, saisie rapide `+`, ligne Total Projet) et enrichissement `/kanban` (cartes + fiche détail).
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.5.0`), `important/done/20261207_Sprint13_Gantt_Temps_Horaire_RAF.md`.

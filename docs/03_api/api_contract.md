@@ -91,8 +91,8 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Créer une colonne Kanban | `POST /api/v1/kanban/columns` | `invoke("create_kanban_column", { input })` |
 | Lister les tickets d'un projet | `GET /api/v1/tickets?project_id={id}` | `invoke("list_tickets", { projectId })` |
 | Lister les tickets archivés d'un projet | `GET /api/v1/tickets/archived?project_id={id}` | `invoke("list_archived_tickets", { projectId })` |
-| Créer un ticket (numérotation `{KEY}-N`) | `POST /api/v1/tickets` | `invoke("create_ticket", { input })` |
-| Modifier / déplacer un ticket (Kanban/Gantt) | `PATCH /api/v1/tickets/{id}` | `invoke("update_ticket", { id, input })` |
+| Créer un ticket (numérotation `{KEY}-N`, `estimated_minutes`, `remaining_minutes`) | `POST /api/v1/tickets` | `invoke("create_ticket", { input })` |
+| Modifier / déplacer un ticket (Kanban/Gantt, dates/heures, Estimé, RAF `remaining_minutes`) | `PATCH /api/v1/tickets/{id}` | `invoke("update_ticket", { id, input })` |
 | Archiver un ticket | `DELETE /api/v1/tickets/{id}` | `invoke("delete_ticket", { id })` |
 | Restaurer un ticket archivé | `POST /api/v1/tickets/{id}/restore` | `invoke("restore_ticket", { id })` |
 | Lister les temps passés d'un ticket | `GET /api/v1/tickets/{id}/time` | `invoke("list_time_entries", { ticketId })` |
