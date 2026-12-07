@@ -404,6 +404,31 @@ async fn ai_generate(
 }
 
 #[tauri::command]
+fn launch_program(target: String) -> Result<(), String> {
+    let trimmed = target.trim();
+    if trimmed.is_empty() {
+        return Err("Cible de programme vide.".into());
+    }
+    let lower = trimmed.to_lowercase();
+    if lower.starts_with("javascript:") || lower.starts_with("vbscript:") || lower.starts_with("data:") {
+        return Err("Schéma non autorisé.".into());
+    }
+
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(trimmed).spawn();
+    #[cfg(target_os = "linux")]
+    let status = std::process::Command::new("xdg-open").arg(trimmed).spawn();
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("cmd")
+        .args(["/C", "start", "", trimmed])
+        .spawn();
+
+    status
+        .map(|_| ())
+        .map_err(|e| format!("Impossible de lancer '{trimmed}' : {e}"))
+}
+
+#[tauri::command]
 async fn stt_transcribe(
     state: State<'_, DesktopState>,
     audio_base64: String,
@@ -505,7 +530,8 @@ pub fn run() {
             create_task_dependency,
             delete_task_dependency,
             ai_generate,
-            stt_transcribe
+            stt_transcribe,
+            launch_program
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement d'Assistant R.T. Desktop");

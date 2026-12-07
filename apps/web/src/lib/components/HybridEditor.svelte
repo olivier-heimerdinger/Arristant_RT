@@ -2,7 +2,12 @@
   import PointerPicker from '$lib/components/PointerPicker.svelte';
   import { exportAsHtml, exportAsMarkdown, exportAsPdf } from '$lib/editor/export';
   import { htmlToMarkdown, markdownToHtml } from '$lib/editor/markdown';
-  import { resolveApiBaseUrl } from '$lib/transport/client';
+  import {
+    PROGRAM_PRESETS,
+    buildProgramMarkdown,
+    launchProgram
+  } from '$lib/programs/launcher';
+  import { isTauriEnvironment, resolveApiBaseUrl } from '$lib/transport/client';
 
   export type EditorMode = 'wysiwyg' | 'markdown' | 'split';
 
@@ -27,11 +32,14 @@
   let textareaEl = $state<HTMLTextAreaElement | null>(null);
   let fileInputEl = $state<HTMLInputElement | null>(null);
 
-  // Barre rapide d'insertion d'URL & sélecteur de pointeurs
+  // Barre rapide d'insertion d'URL, sélecteur de pointeurs & lanceur de programmes
   let showLinkBar = $state(false);
   let showPointerPicker = $state(false);
+  let showProgramBar = $state(false);
   let linkLabel = $state('');
   let linkUrl = $state('https://');
+  let programLabel = $state('');
+  let programTarget = $state('vscode://file/');
   let mediaNotice = $state('');
 
   let renderedHtml = $derived(markdownToHtml(value));
@@ -103,6 +111,32 @@
     linkLabel = '';
     linkUrl = 'https://';
     showLinkBar = false;
+  }
+
+  function handleInsertProgram(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      const md = buildProgramMarkdown(programLabel, programTarget);
+      insertAtCursor(md);
+      mediaNotice = `Lanceur « ${programLabel.trim() || programTarget.trim()} » inséré`;
+      programLabel = '';
+      showProgramBar = false;
+    } catch (err) {
+      mediaNotice = err instanceof Error ? err.message : 'URI programme invalide';
+    }
+  }
+
+  function handlePreviewClick(e: MouseEvent) {
+    const anchor = (e.target as HTMLElement | null)?.closest('a.rt-app-link') as HTMLAnchorElement | null;
+    if (!anchor) return;
+    const uri = anchor.dataset.programUri || anchor.getAttribute('href');
+    if (!uri) return;
+    if (isTauriEnvironment()) {
+      e.preventDefault();
+      void launchProgram(uri).catch((err) => {
+        mediaNotice = err instanceof Error ? err.message : 'Échec ouverture programme';
+      });
+    }
   }
 
   async function processImageFile(file: File) {
@@ -192,8 +226,9 @@
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('- ', '', 'Élément')} title="Liste à puces">Liste</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('- [ ] ', '', 'Action à faire')} title="Checklist">☑ Tâche</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => insertMarkdownSnippet('> ', '', 'Note importante')} title="Citation">Citation</button>
-      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showLinkBar = !showLinkBar; showPointerPicker = false; }} title="Insérer une URL">🔗 URL</button>
-      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showPointerPicker = !showPointerPicker; showLinkBar = false; }} title="Pointer un fichier, doc, ticket ou projet">📌 Pointer</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showLinkBar = !showLinkBar; showPointerPicker = false; showProgramBar = false; }} title="Insérer une URL">🔗 URL</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showPointerPicker = !showPointerPicker; showLinkBar = false; showProgramBar = false; }} title="Pointer un fichier, doc, ticket ou projet">📌 Pointer</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => { showProgramBar = !showProgramBar; showLinkBar = false; showPointerPicker = false; }} title="Insérer un raccourci pour ouvrir un programme (VS Code, SSH, RDP, Slack, app locale…)">🚀 Programme</button>
       <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => fileInputEl?.click()} title="Insérer une image ou un fichier SVG (vous pouvez aussi coller avec ⌘V / Ctrl+V)">🖼️ Image / SVG</button>
       <button
         type="button"
@@ -279,6 +314,33 @@
     </form>
   {/if}
 
+  {#if showProgramBar}
+    <form onsubmit={handleInsertProgram} class="rt-link-bar">
+      <select
+        class="uk-select uk-form-small"
+        style="max-width: 185px;"
+        aria-label="Modèle de programme"
+        onchange={(e) => {
+          const id = (e.currentTarget as HTMLSelectElement).value;
+          const preset = PROGRAM_PRESETS.find((p) => p.id === id);
+          if (preset) {
+            programTarget = preset.prefix;
+            if (!programLabel) programLabel = `Ouvrir ${preset.label}`;
+          }
+        }}
+      >
+        <option value="">Modèle rapide…</option>
+        {#each PROGRAM_PRESETS as preset (preset.id)}
+          <option value={preset.id}>{preset.label}</option>
+        {/each}
+      </select>
+      <input class="uk-input uk-form-small" type="text" placeholder="Libellé (ex: Ouvrir VS Code)" bind:value={programLabel} style="max-width: 210px;" />
+      <input class="uk-input uk-form-small" type="text" required placeholder="vscode://file/..., ssh://..., rdp://..." bind:value={programTarget} style="flex: 1; min-width: 200px;" />
+      <button type="submit" class="uk-button uk-button-primary uk-button-small">Insérer</button>
+      <button type="button" class="uk-button uk-button-default uk-button-small" onclick={() => (showProgramBar = false)}>Annuler</button>
+    </form>
+  {/if}
+
   {#if showPointerPicker}
     <PointerPicker
       onpick={(snippet, item) => {
@@ -317,7 +379,8 @@
         {@html renderedHtml || '<p>Commencez à rédiger votre note ici…</p>'}
       </div>
     {:else if mode === 'split'}
-      <div class="rt-wysiwyg-surface rt-preview-pane" aria-label="Aperçu WYSIWYG en direct">
+      <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+      <div class="rt-wysiwyg-surface rt-preview-pane" aria-label="Aperçu WYSIWYG en direct" onclick={handlePreviewClick}>
         {@html renderedHtml || '<p style="color: var(--rt-muted);">L’aperçu enrichi s’affiche ici en temps réel…</p>'}
       </div>
     {/if}

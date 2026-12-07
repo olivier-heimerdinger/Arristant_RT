@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `1.3.0` (Sprints 1 à 11 : Dossiers, Fichiers & Pointeurs Croisés)  
+> **Version du document** : `1.4.0` (Sprints 1 à 12 : Dossiers, Fichiers, Pointeurs, Programmes & PDF Bidirectionnel)  
 > Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Docker/Podman).
 
 ---
@@ -77,6 +77,8 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
    - **Gestion complète des Documents** : créez un document directement dans le dossier sélectionné, **Renommez-le** depuis le champ titre, **Déplacez-le** vers n'importe quel dossier (ou autre domaine/section) via les menus déroulants dédiés, ou **Supprimez-le** avec confirmation en 2 clics.
    - **Fichiers, Tickets & Projets dans les Dossiers** *(Sprint 11)* : utilisez les onglets **`📎 Fichiers`**, **`🎫 Tickets`** et **`📦 Projets`** en haut de `/docs` pour téléverser tout type de fichier dans un dossier, classer vos tickets et projets dans l'arborescence, et ouvrir la fiche d'un projet pour y rédiger sa description enrichie.
    - **Pointeurs croisés (`📌 Pointer`)** *(Sprint 11)* : dans n'importe quel **Doc**, **Ticket** ou **Fiche Projet**, cliquez sur **`📌 Pointer`** dans la barre d'outils de l'éditeur hybride (ou sur `📌 Dans doc` / `Copier lien` depuis les listes) pour insérer un lien cliquable direct vers un **Fichier**, un **Doc**, un **Ticket** ou un **Projet**.
+   - **Ouvrir des programmes (`🚀 Programme`)** *(Sprint 12)* : cliquez sur **`🚀 Programme`** dans l'éditeur (Docs, Projets ou Tickets) pour insérer un lanceur rapide (`VS Code`, `SSH`, `RDP`, `Obsidian`, `Slack`, `Teams`, `Figma`, `Mail`, ou application locale `file:///`). En mode Desktop Tauri 2, le programme s'ouvre nativement via l'OS ; en mode Web, le protocole système est déclenché.
+   - **Export PDF (Docs, Projets & Tickets) & Import PDF (`📥 Importer PDF`)** *(Sprint 12)* : exportez en PDF n'importe quel Document, Ticket (fiche complète + temps passés) ou Projet (synthèse + liste des tickets) depuis `/docs` ou `/kanban`. Cliquez sur **`📥 Importer PDF`** dans `/docs` pour extraire automatiquement le texte d'un fichier `.pdf` en Markdown éditable et générer un **Document**, un **Ticket** ou un **Projet** en 1 clic.
    - Consultez le **Sommaire automatique** généré en temps réel depuis vos titres `#`, `##`, `###`, exportez en **`.md` / `.html` / `.pdf`**, ou déclenchez une **Réindexation Meilisearch**.
 
 ### 3.4. Planification Projet — Vue MS Project / Gantt *(Disponible — Sprint 5)*

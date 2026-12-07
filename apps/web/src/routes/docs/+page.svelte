@@ -1,6 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import HybridEditor from '$lib/components/HybridEditor.svelte';
+  import PdfImportModal from '$lib/components/PdfImportModal.svelte';
+  import {
+    exportAsPdf,
+    exportProjectAsPdf,
+    exportTicketAsPdf
+  } from '$lib/editor/export';
   import {
     FilesRepositoryFacade,
     formatFileSize,
@@ -69,9 +75,10 @@
   let moveFolderTarget = $state<string>('');
   let confirmDeleteFolderId = $state<string | null>(null);
 
-  // Actions document / fichier
+  // Actions document / fichier / import PDF
   let confirmDeleteDocId = $state<string | null>(null);
   let confirmDeleteFileId = $state<string | null>(null);
+  let showPdfImporter = $state(false);
 
   let statusMsg = $state('');
   let errorMsg = $state('');
@@ -529,6 +536,46 @@
     }
   }
 
+  async function handlePdfCreateDoc(title: string, markdown: string) {
+    if (!selectedSectionId) return;
+    const created = await noteStore.createPage({
+      section_id: selectedSectionId,
+      folder_id: activeFolder ? activeFolder.id : null,
+      title,
+      kind: 'doc',
+      content_md: markdown
+    });
+    pages = [...pages, created];
+    selectedPageId = created.id;
+    activeTab = 'docs';
+    statusMsg = `Document « ${created.title} » généré depuis PDF`;
+  }
+
+  async function handlePdfCreateTicket(projectId: string, title: string, markdown: string) {
+    const created = await ticketStore.createTicket({
+      project_id: projectId,
+      folder_id: activeFolder ? activeFolder.id : null,
+      title,
+      description_md: markdown
+    });
+    allTickets = [created, ...allTickets];
+    activeTab = 'tickets';
+    statusMsg = `Ticket ${created.code} généré depuis PDF`;
+  }
+
+  async function handlePdfCreateProject(key: string, name: string, description: string) {
+    const created = await transport.createProject({
+      key,
+      name,
+      description,
+      folder_id: activeFolder ? activeFolder.id : null
+    });
+    projects = [created, ...projects];
+    activeTab = 'projects';
+    editingProjectId = created.id;
+    statusMsg = `Projet ${created.key} généré depuis PDF`;
+  }
+
   onMount(() => {
     void initDocs();
   });
@@ -556,6 +603,21 @@
       </button>
       <button
         type="button"
+        class="uk-button uk-button-default uk-button-small"
+        onclick={() => (showPdfImporter = !showPdfImporter)}
+      >
+        📥 Importer PDF
+      </button>
+      <button
+        type="button"
+        class="uk-button uk-button-default uk-button-small"
+        disabled={!selectedPage}
+        onclick={() => selectedPage && exportAsPdf(selectedPage.title, selectedPage.content_md)}
+      >
+        Exporter PDF
+      </button>
+      <button
+        type="button"
         class="uk-button uk-button-primary uk-button-small"
         disabled={!selectedPage}
         onclick={exportMarkdown}
@@ -569,6 +631,17 @@
     <div class="rt-alert-error" role="alert">
       {errorMsg}
     </div>
+  {/if}
+
+  {#if showPdfImporter}
+    <PdfImportModal
+      {projects}
+      activeFolderName={activeFolder?.name ?? null}
+      onCreateDoc={handlePdfCreateDoc}
+      onCreateTicket={handlePdfCreateTicket}
+      onCreateProject={handlePdfCreateProject}
+      onclose={() => (showPdfImporter = false)}
+    />
   {/if}
 
   <div
@@ -1073,6 +1146,14 @@
                     <button
                       type="button"
                       class="uk-button uk-button-default uk-button-small"
+                      onclick={() => exportTicketAsPdf(ticket)}
+                      title="Générer un PDF de ce ticket"
+                    >
+                      PDF
+                    </button>
+                    <button
+                      type="button"
+                      class="uk-button uk-button-default uk-button-small"
                       onclick={() => copyPointer(ptr, ticket.code)}
                     >
                       Copier lien
@@ -1143,6 +1224,18 @@
                       onclick={() => insertPointerIntoSelectedDoc(ptr, `${project.key} — ${project.name}`)}
                     >
                       📌 Dans doc
+                    </button>
+                    <button
+                      type="button"
+                      class="uk-button uk-button-default uk-button-small"
+                      onclick={() =>
+                        exportProjectAsPdf(
+                          project,
+                          allTickets.filter((t) => t.project_id === project.id)
+                        )}
+                      title="Générer un PDF complet de ce projet et ses tickets"
+                    >
+                      PDF
                     </button>
                     <button
                       type="button"

@@ -82,6 +82,6 @@ Légende : `[x]` Terminé | `[-]` En cours | `[ ]` À faire
 - [x] **P11-02** : Listage & classement des Tickets et Projets dans les dossiers + sélecteur de pointeurs (`[[doc]]`, `[[file]]`, `[[ticket]]`, `[[project]]`) dans `HybridEditor`.
 
 ## Phase 12 — Lanceur de Programmes & Workflows PDF Bidirectionnels (Sprint 12)
-- [ ] **P12-01** : Ouverture de programmes depuis docs, projets et tickets (URI schemes en Web + exécution native sécurisée Tauri 2).
-- [ ] **P12-02** : Export PDF complet depuis Docs, Projets (synthèse) et Tickets (fiche détaillée).
-- [ ] **P12-03** : Import PDF → extraction texte & génération assistée de Doc, Projet ou Ticket.
+- [x] **P12-01** : Ouverture de programmes depuis docs, projets et tickets (URI schemes en Web + exécution native sécurisée Tauri 2).
+- [x] **P12-02** : Export PDF complet depuis Docs, Projets (synthèse) et Tickets (fiche détaillée).
+- [x] **P12-03** : Import PDF → extraction texte & génération assistée de Doc, Projet ou Ticket.

@@ -115,3 +115,11 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : entité `StoredFile`, `FileRepository`, `FileService`, dépôts `SqliteFileRepository` & `PostgresFileRepository`, `folder_id` persisté sur `projects` & `tickets`, `PATCH /api/v1/projects/{id}`, `GET/POST/PATCH/DELETE /api/v1/files`, limite corps Axum 16 Mo et commandes IPC Tauri 2.
   - Frontend SvelteKit : `FilesRepositoryFacade` (`lib/files/store.ts`), `pointers.ts` (+ tests Vitest `pointers.test.ts`), composant `PointerPicker.svelte` intégré dans `HybridEditor.svelte` (`📌 Pointer`), onglets unifiés `📄 Documents` / `📎 Fichiers` / `🎫 Tickets` / `📦 Projets` dans `/docs` et sélecteur de dossier + liens profonds dans `/kanban`.
   - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.3.0`), `important/done/20261207_Sprint11_Fichiers_Pointeurs.md`.
+
+### Sprint 12 — Lanceur de Programmes & Workflows PDF Bidirectionnels (`feature/sprint-12-programs-pdf`)
+- **Action** : Implémentation des items 12 à 14 de `important/todo/FEATURES.md` (14/14 terminés).
+- **Livrables** :
+  - Lanceur de programmes : commande IPC native `launch_program` dans `apps/desktop/src-tauri/src/lib.rs`, module `apps/web/src/lib/programs/launcher.ts` (+ tests Vitest `launcher.test.ts`), support des schémas URI sûrs dans `markdown.ts` et bouton `🚀 Programme` dans `HybridEditor.svelte`.
+  - Export PDF complet : `exportTicketAsPdf` et `exportProjectAsPdf` dans `apps/web/src/lib/editor/export.ts`, boutons 1-clic dans `/docs` (Docs, Tickets, Projets) et `/kanban` (Ticket actif & `PDF Projet`).
+  - Import PDF : module `apps/web/src/lib/pdf/importer.ts` (`pdfjs-dist` + tests Vitest `importer.test.ts`), panneau `PdfImportModal.svelte` et bouton `📥 Importer PDF` dans `/docs` pour générer un Document, un Ticket ou un Projet depuis n'importe quel PDF.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.4.0`), `important/done/20261207_Sprint12_Programmes_PDF.md`.

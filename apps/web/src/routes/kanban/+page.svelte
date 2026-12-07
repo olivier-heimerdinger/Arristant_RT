@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import HybridEditor from '$lib/components/HybridEditor.svelte';
+  import { exportProjectAsPdf, exportTicketAsPdf } from '$lib/editor/export';
   import { FoldersRepositoryFacade, flattenFolderTree } from '$lib/folders/store';
   import { TicketsRepositoryFacade } from '$lib/tickets/store';
   import { TICKET_TEMPLATES } from '$lib/tickets/templates';
@@ -258,6 +259,19 @@
         type="button"
         class="uk-button uk-button-default uk-button-small"
         disabled={!selectedProjectId}
+        onclick={() => {
+          const cur = projects.find((p) => p.id === selectedProjectId);
+          if (cur) exportProjectAsPdf(cur, tickets);
+        }}
+        title="Exporter la synthèse complète du projet et ses tickets en PDF"
+      >
+        PDF Projet
+      </button>
+
+      <button
+        type="button"
+        class="uk-button uk-button-default uk-button-small"
+        disabled={!selectedProjectId}
         onclick={() => (showArchived = !showArchived)}
       >
         Archives ({archivedTickets.length})
@@ -483,6 +497,14 @@
             />
           </div>
           <div style="display: flex; gap: 0.4rem;">
+            <button
+              type="button"
+              class="uk-button uk-button-default uk-button-small"
+              onclick={() => exportTicketAsPdf(activeTicket, activeTimeEntries)}
+              title="Générer la fiche PDF de ce ticket"
+            >
+              Exporter PDF
+            </button>
             <button type="button" class="uk-button uk-button-danger uk-button-small" onclick={handleArchiveActive}>
               Archiver
             </button>

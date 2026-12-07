@@ -1,12 +1,10 @@
-# Sprint Actif — Sprint 11 Terminé (Fichiers, Classement Unifié & Pointeurs Croisés)
+# Sprint Actif — Sprint 12 Terminé (Toutes les 14 Features livrées sur `develop`)
 
-## Bilan Global (Phases 0 à 11 Terminées)
+## Bilan Global (Phases 0 à 12 Terminées)
 - [x] **Phases 0 à 9** : Architecture Hexagonale Duale, Notes OneNote, Éditeur Hybride, Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T., Traefik TLS + Authelia `ForwardAuth`, Espaces Invités multi-utilisateur.
 - [x] **Sprint 10** : Dossiers hiérarchiques (CRUD + anti-cycle) & gestion complète des Docs (renommer, déplacer, supprimer).
-- [x] **Sprint 11** : Gestionnaire de **Fichiers** dans les dossiers (`POST/GET/PATCH/DELETE /api/v1/files`), classement unifié des **Docs, Fichiers, Tickets et Projets** dans les dossiers, et **Pointeurs croisés** (`📌 Pointer`) dans `HybridEditor` avec liens internes profonds (`/docs?doc=`, `/kanban?project=&ticket=`, `/api/v1/attachments/`).
+- [x] **Sprint 11** : Gestionnaire de Fichiers dans les dossiers, classement unifié (Docs, Fichiers, Tickets, Projets) et Pointeurs croisés (`📌 Pointer`).
+- [x] **Sprint 12** : **Lanceur de programmes** (`🚀 Programme`, URI schemes + Tauri 2 natif `launch_program`), **Export PDF complet** (Docs, Projets, Tickets) et **Import PDF → Doc / Ticket / Projet** (`pdfjs-dist`).
 
-## Prochaine étape (Sprint 12)
-- **Sprint 12** (items 12 à 14 de `important/todo/FEATURES.md`) :
-  - Ouverture de programmes depuis Docs, Projets et Tickets (URI schemes en Web + exécution native Tauri 2).
-  - Export PDF complet depuis Docs, Projets et Tickets.
-  - Import PDF → extraction texte & génération assistée de Doc, Projet ou Ticket.
+## Prochaine étape
+- Recette des Sprints 10, 11 et 12, puis merge `develop` → `main` et mise à jour sur le serveur homelab (`rt.nshotech.at`) dès votre feu vert !

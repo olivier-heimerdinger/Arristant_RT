@@ -157,3 +157,11 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Renommer ou déplacer un fichier vers un dossier | `PATCH /api/v1/files/{id}` | `invoke("update_file", { id, input })` |
 | Supprimer un fichier (métadonnées + blob) | `DELETE /api/v1/files/{id}` | `invoke("delete_file", { id })` |
 | Télécharger / ouvrir un fichier | `GET /api/v1/attachments/{storage_key}` | Stockage local `./data/attachments/` |
+
+---
+
+## 11. Lanceur de Programmes Natif *(Sprint 12)*
+
+| Action | Mode Webservice | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Ouvrir un programme / URI (`vscode://`, `ssh://`, `rdp://`, `file:///`, …) | Gestionnaire de protocole OS navigateur | `invoke("launch_program", { target })` *(OS `open` / `xdg-open` / `cmd /C start`)* |
