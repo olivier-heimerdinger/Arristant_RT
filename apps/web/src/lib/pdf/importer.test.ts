@@ -34,6 +34,7 @@ describe('PDF import & export workflows', () => {
         start_date: '2026-12-07T00:00:00Z',
         due_date: '2026-12-10T00:00:00Z',
         estimated_minutes: 90,
+        remaining_minutes: null,
         progress_percent: 40,
         is_milestone: false,
         created_at: '2026-12-07T00:00:00Z',

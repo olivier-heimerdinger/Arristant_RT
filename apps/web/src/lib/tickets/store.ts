@@ -76,6 +76,7 @@ function seedLocal(): LocalKanbanDb {
         start_date: now,
         due_date: null,
         estimated_minutes: 60,
+        remaining_minutes: null,
         progress_percent: 50,
         is_milestone: false,
         created_at: now,
@@ -146,6 +147,10 @@ export class TicketsRepositoryFacade {
       description: input.description !== undefined ? input.description : prev.description,
       color: input.color ?? prev.color,
       folder_id: input.folder_id !== undefined ? input.folder_id : prev.folder_id ?? null,
+      remaining_minutes:
+        input.remaining_minutes !== undefined
+          ? input.remaining_minutes
+          : prev.remaining_minutes ?? null,
       updated_at: nowIso()
     };
     db.projects[idx] = updated;
@@ -263,6 +268,7 @@ export class TicketsRepositoryFacade {
       start_date: input.start_date ?? null,
       due_date: input.due_date ?? null,
       estimated_minutes: input.estimated_minutes ?? null,
+      remaining_minutes: input.remaining_minutes ?? null,
       progress_percent: 0,
       is_milestone: input.is_milestone ?? false,
       created_at: now,
@@ -290,6 +296,10 @@ export class TicketsRepositoryFacade {
       ...prev,
       ...input,
       folder_id: input.folder_id !== undefined ? input.folder_id : prev.folder_id ?? null,
+      remaining_minutes:
+        input.remaining_minutes !== undefined
+          ? input.remaining_minutes
+          : prev.remaining_minutes ?? null,
       updated_at: nowIso()
     };
     db.tickets[idx] = updated;

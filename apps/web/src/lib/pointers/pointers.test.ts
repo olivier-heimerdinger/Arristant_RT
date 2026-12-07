@@ -59,6 +59,7 @@ describe('cross-linking pointers', () => {
         start_date: null,
         due_date: null,
         estimated_minutes: null,
+        remaining_minutes: null,
         progress_percent: 0,
         is_milestone: false,
         created_at: '2026-12-07T10:00:00Z',

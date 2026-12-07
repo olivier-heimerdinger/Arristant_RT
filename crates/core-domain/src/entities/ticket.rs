@@ -57,6 +57,7 @@ pub struct Ticket {
     pub start_date: Option<DateTime<Utc>>,
     pub due_date: Option<DateTime<Utc>>,
     pub estimated_minutes: Option<i32>,
+    pub remaining_minutes: Option<i32>,
     pub progress_percent: u8,
     pub is_milestone: bool,
     pub created_at: DateTime<Utc>,

@@ -133,6 +133,7 @@ impl PostgresTicketRepository {
             start_date: row.get("start_date"),
             due_date: row.get("due_date"),
             estimated_minutes: row.get("estimated_minutes"),
+            remaining_minutes: row.try_get("remaining_minutes").ok().flatten(),
             progress_percent: progress.clamp(0, 100) as u8,
             is_milestone: row.get("is_milestone"),
             created_at: row.get("created_at"),
@@ -217,8 +218,8 @@ impl TicketRepository for PostgresTicketRepository {
             "INSERT INTO tickets (
                 id, project_id, folder_id, code, title, description_md, ticket_type, priority,
                 column_id, kanban_position, source_page_id, start_date, due_date,
-                estimated_minutes, progress_percent, is_milestone, created_at, updated_at, deleted_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)",
+                estimated_minutes, remaining_minutes, progress_percent, is_milestone, created_at, updated_at, deleted_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)",
         )
         .bind(t.id)
         .bind(t.project_id)
@@ -234,6 +235,7 @@ impl TicketRepository for PostgresTicketRepository {
         .bind(t.start_date)
         .bind(t.due_date)
         .bind(t.estimated_minutes)
+        .bind(t.remaining_minutes)
         .bind(i32::from(t.progress_percent))
         .bind(t.is_milestone)
         .bind(t.created_at)
@@ -250,8 +252,8 @@ impl TicketRepository for PostgresTicketRepository {
             "UPDATE tickets SET
                 title = $1, description_md = $2, ticket_type = $3, priority = $4,
                 column_id = $5, kanban_position = $6, folder_id = $7, start_date = $8, due_date = $9,
-                estimated_minutes = $10, progress_percent = $11, is_milestone = $12, updated_at = $13
-             WHERE id = $14",
+                estimated_minutes = $10, remaining_minutes = $11, progress_percent = $12, is_milestone = $13, updated_at = $14
+             WHERE id = $15",
         )
         .bind(&t.title)
         .bind(&t.description_md)
@@ -263,6 +265,7 @@ impl TicketRepository for PostgresTicketRepository {
         .bind(t.start_date)
         .bind(t.due_date)
         .bind(t.estimated_minutes)
+        .bind(t.remaining_minutes)
         .bind(i32::from(t.progress_percent))
         .bind(t.is_milestone)
         .bind(t.updated_at)

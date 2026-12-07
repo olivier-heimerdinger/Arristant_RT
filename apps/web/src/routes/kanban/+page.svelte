@@ -5,6 +5,13 @@
   import { FoldersRepositoryFacade, flattenFolderTree } from '$lib/folders/store';
   import { TicketsRepositoryFacade } from '$lib/tickets/store';
   import { TICKET_TEMPLATES } from '$lib/tickets/templates';
+  import {
+    computeTicketTimeStats,
+    formatMinutes,
+    fromDateTimeLocalInput,
+    parseDurationToMinutes,
+    toDateTimeLocalInput
+  } from '$lib/tickets/time';
   import type {
     Folder,
     KanbanColumn,
@@ -50,7 +57,8 @@
   // Détail / Édition & Temps passés
   let activeTicketId = $state<string | null>(null);
   let activeTimeEntries = $state<TimeEntry[]>([]);
-  let logMinutes = $state(30);
+  let timeEntriesByTicket = $state<Record<string, TimeEntry[]>>({});
+  let logDuration = $state('30m');
   let logCategory = $state<TimeCategory>('dev');
   let logNote = $state('');
 
@@ -117,6 +125,11 @@
     tickets = items;
     archivedTickets = archived;
     newColumnId = cols[0]?.id ?? null;
+
+    const entriesPairs = await Promise.all(
+      items.map(async (t) => [t.id, await store.listTimeEntries(t.id).catch(() => [] as TimeEntry[])] as const)
+    );
+    timeEntriesByTicket = Object.fromEntries(entriesPairs);
   }
 
   function applyTemplate(templateId: string) {
@@ -191,14 +204,19 @@
 
   async function handleLogTime(e: SubmitEvent) {
     e.preventDefault();
-    if (!activeTicket || logMinutes <= 0) return;
+    const mins = parseDurationToMinutes(logDuration);
+    if (!activeTicket || !mins || mins <= 0) return;
     const entry = await store.logTime({
       ticket_id: activeTicket.id,
       category: logCategory,
-      duration_minutes: Number(logMinutes),
+      duration_minutes: mins,
       note: logNote.trim() || null
     });
     activeTimeEntries = [entry, ...activeTimeEntries];
+    timeEntriesByTicket = {
+      ...timeEntriesByTicket,
+      [activeTicket.id]: activeTimeEntries
+    };
     logNote = '';
   }
 
@@ -475,6 +493,16 @@
                   <span>{ticket.ticket_type}</span>
                   <span>{ticket.progress_percent}%</span>
                 </div>
+                {#if ticket.estimated_minutes || (timeEntriesByTicket[ticket.id]?.length ?? 0) > 0 || ticket.remaining_minutes !== null}
+                  {@const st = computeTicketTimeStats(ticket, timeEntriesByTicket[ticket.id] ?? [])}
+                  <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.35rem; font-size: 0.71rem; color: var(--rt-muted);">
+                    <span>Est. <strong>{formatMinutes(st.estimatedMinutes)}</strong></span>
+                    <span>Passé <strong>{formatMinutes(st.loggedMinutes)}</strong></span>
+                    <span style="color: {st.overrunMinutes > 0 ? '#f0506e' : 'inherit'};">
+                      RAF <strong>{formatMinutes(st.rafMinutes)}</strong>
+                    </span>
+                  </div>
+                {/if}
               </button>
             {/each}
           </div>
@@ -570,6 +598,86 @@
           </label>
         </div>
 
+        <!-- Planification horaire & Suivi de charge (Estimé / Passé / RAF) -->
+        {#if activeTicket}
+          {@const activeStats = computeTicketTimeStats(activeTicket, activeTimeEntries)}
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; padding: 0.65rem; background: var(--rt-surface-alt); border: 1px solid var(--rt-border); border-radius: 8px;">
+            <label style="font-size: 0.8rem;">
+              Début (date/heure)
+              <input
+                class="uk-input uk-form-small"
+                type="datetime-local"
+                value={toDateTimeLocalInput(activeTicket.start_date)}
+                onchange={(e) => {
+                  const iso = fromDateTimeLocalInput((e.currentTarget as HTMLInputElement).value);
+                  if (iso) void handleUpdateActive({ start_date: iso });
+                }}
+              />
+            </label>
+            <label style="font-size: 0.8rem;">
+              Fin (date/heure)
+              <input
+                class="uk-input uk-form-small"
+                type="datetime-local"
+                value={toDateTimeLocalInput(activeTicket.due_date)}
+                onchange={(e) => {
+                  const iso = fromDateTimeLocalInput((e.currentTarget as HTMLInputElement).value);
+                  if (iso) void handleUpdateActive({ due_date: iso });
+                }}
+              />
+            </label>
+            <label style="font-size: 0.8rem;">
+              Temps estimé (ex: 4h, 2h30)
+              <input
+                class="uk-input uk-form-small"
+                type="text"
+                value={activeStats.estimatedMinutes > 0 ? formatMinutes(activeStats.estimatedMinutes) : ''}
+                placeholder="0h"
+                onchange={(e) => {
+                  const mins = parseDurationToMinutes((e.currentTarget as HTMLInputElement).value);
+                  if (mins !== null) void handleUpdateActive({ estimated_minutes: mins });
+                }}
+              />
+            </label>
+            <div style="font-size: 0.8rem; display: flex; flex-direction: column; justify-content: center;">
+              <span style="color: var(--rt-muted);">Temps passé cumulé</span>
+              <strong style="font-size: 1rem;">{formatMinutes(activeStats.loggedMinutes)}</strong>
+            </div>
+            <label style="font-size: 0.8rem;">
+              RAF — Reste À Faire
+              {#if activeStats.isRafManual}
+                <button
+                  type="button"
+                  style="margin-left: 0.3rem; font-size: 0.7rem; background: none; border: none; color: var(--rt-accent); cursor: pointer; padding: 0;"
+                  onclick={() => void handleUpdateActive({ remaining_minutes: null })}
+                >
+                  (Auto)
+                </button>
+              {/if}
+              <input
+                class="uk-input uk-form-small"
+                type="text"
+                value={formatMinutes(activeStats.rafMinutes)}
+                onchange={(e) => {
+                  const raw = (e.currentTarget as HTMLInputElement).value.trim();
+                  if (!raw) {
+                    void handleUpdateActive({ remaining_minutes: null });
+                    return;
+                  }
+                  const mins = parseDurationToMinutes(raw);
+                  if (mins !== null) void handleUpdateActive({ remaining_minutes: mins });
+                }}
+                style={activeStats.overrunMinutes > 0 ? 'border-color: #f0506e;' : ''}
+              />
+              {#if activeStats.overrunMinutes > 0}
+                <span style="font-size: 0.72rem; color: #f0506e;">
+                  Dépassement : +{formatMinutes(activeStats.overrunMinutes)}
+                </span>
+              {/if}
+            </label>
+          </div>
+        {/if}
+
         <HybridEditor
           value={activeTicket.description_md}
           onchange={(next) => handleUpdateActive({ description_md: next })}
@@ -586,16 +694,16 @@
               <option value="meeting">Réunion</option>
               <option value="doc">Documentation</option>
             </select>
-            <input class="uk-input uk-form-small" style="width: 110px;" type="number" min="1" bind:value={logMinutes} />
+            <input class="uk-input uk-form-small" style="width: 110px;" type="text" placeholder="Ex: 1h30, 45m" bind:value={logDuration} required />
             <input class="uk-input uk-form-small" style="flex: 1; min-width: 180px;" type="text" placeholder="Note optionnelle..." bind:value={logNote} />
-            <button class="uk-button uk-button-primary uk-button-small" type="submit">+ Enregistrer (min)</button>
+            <button class="uk-button uk-button-primary uk-button-small" type="submit">+ Enregistrer</button>
           </form>
 
           {#if activeTimeEntries.length > 0}
             <ul class="uk-list uk-list-divider" style="margin: 0; font-size: 0.85rem;">
               {#each activeTimeEntries as entry (entry.id)}
                 <li>
-                  <strong>{entry.duration_minutes} min</strong> ({entry.category}) — {entry.note ?? 'Sans note'}
+                  <strong>{formatMinutes(entry.duration_minutes)}</strong> ({entry.category}) — {entry.note ?? 'Sans note'}
                 </li>
               {/each}
             </ul>

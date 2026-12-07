@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `1.4.0` (Sprints 1 à 12 : Dossiers, Fichiers, Pointeurs, Programmes & PDF Bidirectionnel)  
+> **Version du document** : `1.5.0` (Gestion horaire, Temps passé, RAF & Timeline Gantt exacte)  
 > Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Docker/Podman).
 
 ---
@@ -64,7 +64,7 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
 1. **Tableau Kanban multi-projets** : sélectionnez un projet en haut à droite. Ses 5 colonnes standards (*Backlog, À faire, En cours, Revue, Terminé*) sont créées automatiquement, et vous pouvez ajouter des colonnes personnalisées.
 2. **Création rapide & Modèles** : cliquez sur **+ Nouveau Ticket**, choisissez éventuellement un modèle (*Bug / Incident*, *Fonctionnalité*, *Support Technique*, *Dette Technique*) et rédigez le ticket avec l'éditeur hybride **WYSIWYG / Split / Markdown**. Le code ticket (`INFRA-1`, `INFRA-2`…) est généré automatiquement.
 3. **Glisser-déposer & Limites WIP** : déplacez une carte d'une colonne à l'autre par drag & drop ; si une colonne dépasse sa limite WIP, son compteur passe en rouge. Déposer un ticket dans *Terminé* passe automatiquement son avancement à `100%`.
-4. **Détail & Temps passés** : cliquez sur une carte pour modifier son contenu, sa priorité, son avancement et enregistrer vos temps de **Développement**, **Support**, **Architecture**, **Réunion** ou **Documentation**.
+4. **Détail, Planification Horaire, Temps passés & RAF** *(enrichi Sprint 13)* : cliquez sur une carte pour définir ses dates/heures (**Début / Fin**), son **Temps estimé** (`4h`, `2h30`, `45m`), consulter son **Temps passé cumulé**, ajuster son **RAF (Reste À Faire)** (calculé automatiquement `Estimé - Passé` par défaut, avec alerte de dépassement en cas de dérive) et enregistrer vos temps de **Développement**, **Support**, **Architecture**, **Réunion** ou **Documentation**. Les cartes Kanban affichent directement le récapitulatif `Est. · Passé · RAF`.
 5. **Conversion Note → Ticket en 1 clic** : depuis **Notes (OneNote)**, cliquez sur **→ Ticket Kanban** pour transformer instantanément la note affichée en ticket lié à la page d'origine.
 
 ### 3.3. Base Documentaire & Recherche Globale (`Cmd+K`) *(Disponible — Sprint 4)*
@@ -83,8 +83,8 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
 
 ### 3.4. Planification Projet — Vue MS Project / Gantt *(Disponible — Sprint 5)*
 Cliquez sur **Planification (Gantt)** dans la barre latérale gauche :
-1. **Synchronisation directe avec les Tickets** : toutes les tâches affichées dans le Gantt proviennent directement de vos tickets Kanban (pas de double saisie). Modifier une date de début, une date de fin ou un pourcentage d'avancement met à jour le ticket en temps réel.
-2. **Échelles temporelles** : basculez entre **2 semaines**, **1 mois** et **Trimestre**.
+1. **Synchronisation directe avec les Tickets & Gestion Horaire** *(enrichi Sprint 13)* : toutes les tâches affichées dans le Gantt proviennent directement de vos tickets Kanban. Saisissez les **dates et heures** (`Début / Fin`), le **Temps estimé**, le **Temps passé** (bouton **`+`** en ligne) et le **RAF (Reste À Faire)** avec **ligne Total Projet** en pied de tableau et détection automatique des dépassements de charge.
+2. **Échelles temporelles & Timeline exacte** : basculez entre **`Jour (h)`** (vue horaire 24h), **`Semaine`**, **`2 sem.`**, **`1 mois`** et **`Trimestre`**, avec navigation `◀ / Auto / ▶`, quadrillage vertical aligné, repère **Maintenant** et mention explicite *Non planifiée* pour les tâches sans dates.
 3. **Jalons (Milestones)** : utilisez la barre **◆ Ajouter un jalon** pour poser une date clé (affichée en losange doré sur la frise).
 4. **Dépendances & Chemin Critique** : liez deux tâches en bas de page (**FS** Fin→Début, **SS** Début→Début, **FF** Fin→Fin, **SF** Début→Fin). Le moteur détecte automatiquement les **boucles circulaires** (bloquées), met en évidence le **chemin critique** en rouge et affiche un bandeau d'alerte en cas de **conflit de dates**.
 
