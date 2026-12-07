@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use core_application::ai::{AiAssistantService, AiGenerateInput, AiGeneratedDraft};
+use core_application::folders::{CreateFolderInput, FolderService, UpdateFolderInput};
 use core_application::gantt::{CreateDependencyInput, GanttSchedule, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
@@ -13,10 +14,11 @@ use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
 };
 use core_application::workspaces::{CreateWorkspaceInput, WorkspaceService};
+use core_domain::entities::folder::Folder;
 use core_domain::entities::note::{Notebook, Page, PageRevision, Section};
 use core_domain::entities::project::Project;
 use core_domain::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
-use core_domain::entities::workspace::Workspace;
+use core_domain::entities::workspace::{Workspace, DEFAULT_WORKSPACE_ID};
 use core_domain::ports::search::{SearchHit, SearchQuery};
 use core_domain::ports::stt::TranscriptionResult;
 use infra_ai::OllamaAiAdapter;
@@ -27,6 +29,7 @@ use uuid::Uuid;
 
 struct DesktopState {
     workspace_service: Arc<WorkspaceService>,
+    folder_service: Arc<FolderService>,
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
@@ -60,6 +63,45 @@ async fn create_workspace(
         .create_workspace("local-rt", input)
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn list_folders(state: State<'_, DesktopState>) -> Result<Vec<Folder>, String> {
+    state
+        .folder_service
+        .list_folders(DEFAULT_WORKSPACE_ID)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn create_folder(
+    state: State<'_, DesktopState>,
+    input: CreateFolderInput,
+) -> Result<Folder, String> {
+    state
+        .folder_service
+        .create_folder(DEFAULT_WORKSPACE_ID, input)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn update_folder(
+    state: State<'_, DesktopState>,
+    id: Uuid,
+    input: UpdateFolderInput,
+) -> Result<Folder, String> {
+    state
+        .folder_service
+        .update_folder(id, input)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn delete_folder(state: State<'_, DesktopState>, id: Uuid) -> Result<(), String> {
+    state.folder_service.delete_folder(id).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -317,6 +359,7 @@ pub fn run() {
 
     let state = DesktopState {
         workspace_service: Arc::new(WorkspaceService::new(repos.workspaces)),
+        folder_service: Arc::new(FolderService::new(repos.folders)),
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
@@ -339,6 +382,10 @@ pub fn run() {
             get_health,
             list_workspaces,
             create_workspace,
+            list_folders,
+            create_folder,
+            update_folder,
+            delete_folder,
             list_projects,
             create_project,
             delete_project,

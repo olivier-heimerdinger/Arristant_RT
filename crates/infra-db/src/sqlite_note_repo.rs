@@ -66,12 +66,14 @@ impl SqliteNoteRepository {
 
     fn map_page(row: &sqlx::sqlite::SqliteRow) -> DomainResult<Page> {
         let parent_id: Option<String> = row.get("parent_page_id");
+        let folder_id: Option<String> = row.get("folder_id");
         let deleted_at: Option<String> = row.get("deleted_at");
         let kind_str: String = row.get("kind");
         Ok(Page {
             id: Self::parse_uuid(&row.get::<String, _>("id"))?,
             section_id: Self::parse_uuid(&row.get::<String, _>("section_id"))?,
             parent_page_id: parent_id.as_deref().map(Self::parse_uuid).transpose()?,
+            folder_id: folder_id.as_deref().map(Self::parse_uuid).transpose()?,
             title: row.get("title"),
             slug: row.get("slug"),
             content_md: row.get("content_md"),
@@ -175,12 +177,13 @@ impl NoteRepository for SqliteNoteRepository {
 
     async fn create_page(&self, page: &Page) -> DomainResult<Page> {
         sqlx::query(
-            "INSERT INTO pages (id, section_id, parent_page_id, title, slug, content_md, kind, position, is_pinned, created_at, updated_at, deleted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO pages (id, section_id, parent_page_id, folder_id, title, slug, content_md, kind, position, is_pinned, created_at, updated_at, deleted_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(page.id.to_string())
         .bind(page.section_id.to_string())
         .bind(page.parent_page_id.map(|u| u.to_string()))
+        .bind(page.folder_id.map(|u| u.to_string()))
         .bind(&page.title)
         .bind(&page.slug)
         .bind(&page.content_md)
@@ -218,11 +221,13 @@ impl NoteRepository for SqliteNoteRepository {
 
     async fn update_page(&self, page: &Page) -> DomainResult<Page> {
         sqlx::query(
-            "UPDATE pages SET title = ?, slug = ?, content_md = ?, is_pinned = ?, updated_at = ? WHERE id = ?",
+            "UPDATE pages SET title = ?, slug = ?, content_md = ?, section_id = ?, folder_id = ?, is_pinned = ?, updated_at = ? WHERE id = ?",
         )
         .bind(&page.title)
         .bind(&page.slug)
         .bind(&page.content_md)
+        .bind(page.section_id.to_string())
+        .bind(page.folder_id.map(|u| u.to_string()))
         .bind(if page.is_pinned { 1 } else { 0 })
         .bind(page.updated_at.to_rfc3339())
         .bind(page.id.to_string())

@@ -9,6 +9,7 @@ use axum::routing::{delete, get, patch};
 use axum::{Extension, Json, Router};
 use base64::Engine as _;
 use core_application::ai::{AiAssistantService, AiGenerateInput};
+use core_application::folders::{CreateFolderInput, FolderService, UpdateFolderInput};
 use core_application::gantt::{CreateDependencyInput, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
@@ -52,6 +53,7 @@ struct AuthUser {
 #[derive(Clone)]
 struct AppState {
     workspace_service: Arc<WorkspaceService>,
+    folder_service: Arc<FolderService>,
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
@@ -179,6 +181,49 @@ async fn create_workspace(
         .await
         .map_err(ApiError)?;
     Ok((StatusCode::CREATED, Json(json!(created))))
+}
+
+// --- Dossiers hiérarchiques ---
+async fn list_folders(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let items = state.folder_service.list_folders(ws_id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn create_folder(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Json(input): Json<CreateFolderInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let item = state
+        .folder_service
+        .create_folder(ws_id, input)
+        .await
+        .map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(item))))
+}
+
+async fn update_folder(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UpdateFolderInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let item = state.folder_service.update_folder(id, input).await.map_err(ApiError)?;
+    Ok(Json(json!(item)))
+}
+
+async fn delete_folder(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.folder_service.delete_folder(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 struct ApiError(DomainError);
@@ -691,6 +736,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let state = AppState {
         workspace_service: Arc::new(WorkspaceService::new(repos.workspaces)),
+        folder_service: Arc::new(FolderService::new(repos.folders)),
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
@@ -718,6 +764,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/auth/me", get(get_auth_me))
         .route("/api/v1/workspaces", get(list_workspaces).post(create_workspace))
+        .route("/api/v1/folders", get(list_folders).post(create_folder))
+        .route("/api/v1/folders/{id}", patch(update_folder).delete(delete_folder))
         .route("/api/v1/projects", get(list_projects).post(create_project))
         .route("/api/v1/projects/{id}", delete(delete_project))
         .route("/api/v1/notebooks", get(list_notebooks).post(create_notebook))

@@ -1,6 +1,6 @@
 # Guide Utilisateur — Assistant R.T.
 
-> **Version du document** : `1.1.0` (Release complète — Sprints 1 à 9 : Traefik/Authelia & Espaces Invités)  
+> **Version du document** : `1.2.0` (Sprints 1 à 10 : Dossiers Hiérarchiques & Gestion Complète des Docs)  
 > Manuel de référence complet pour utiliser **Assistant R.T.** au quotidien (mode Desktop Tauri 2 & mode Webservice Docker/Podman).
 
 ---
@@ -72,10 +72,10 @@ Cliquez sur **Tickets & Kanban** dans la barre latérale gauche :
    - Ouvrez la palette depuis n'importe quel écran (ou via le bouton **Rechercher… ⌘K** dans la barre latérale).
    - Filtrez par facette (**Tous**, **Notes**, **Documentation**, **Tickets**) et cliquez sur un résultat pour y accéder directement.
    - En mode **Podman**, la recherche est propulsée par **Meilisearch** (tolérance aux fautes de frappe et indexation temps réel). En mode **Desktop**, elle utilise le moteur Rust embarqué.
-2. **Espace Documentation (`/docs`)** :
-   - Organisez vos procédures et documents d'architecture par **Domaines / Sections**.
-   - Consultez le **Sommaire automatique** généré en temps réel depuis vos titres `#`, `##`, `###`.
-   - Exportez n'importe quelle page en fichier **`.md`** en 1 clic, ou déclenchez une **Réindexation Meilisearch** manuelle si besoin.
+2. **Espace Documentation & Dossiers Hiérarchiques (`/docs`)** *(enrichi Sprint 10)* :
+   - **Dossiers & Sous-dossiers** : créez des dossiers à la racine ou en sous-dossier du dossier actif (`Créer dans « ... »`). Cliquez sur **`⚙`** à côté d'un dossier pour le **Renommer**, le **Déplacer** dans un autre dossier ou à la racine (les boucles circulaires sont automatiquement bloquées), ou le **Supprimer** (les sous-dossiers et documents contenus sont replacés à la racine sans perte).
+   - **Gestion complète des Documents** : créez un document directement dans le dossier sélectionné, **Renommez-le** depuis le champ titre, **Déplacez-le** vers n'importe quel dossier (ou autre domaine/section) via les menus déroulants dédiés, ou **Supprimez-le** avec confirmation en 2 clics.
+   - Consultez le **Sommaire automatique** généré en temps réel depuis vos titres `#`, `##`, `###`, exportez en **`.md` / `.html` / `.pdf`**, ou déclenchez une **Réindexation Meilisearch**.
 
 ### 3.4. Planification Projet — Vue MS Project / Gantt *(Disponible — Sprint 5)*
 Cliquez sur **Planification (Gantt)** dans la barre latérale gauche :
