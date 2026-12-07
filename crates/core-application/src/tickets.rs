@@ -20,6 +20,7 @@ pub struct CreateColumnInput {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateTicketInput {
     pub project_id: Uuid,
+    pub folder_id: Option<Uuid>,
     pub title: String,
     pub description_md: Option<String>,
     pub ticket_type: Option<TicketType>,
@@ -40,6 +41,8 @@ pub struct UpdateTicketInput {
     pub priority: Option<Priority>,
     pub column_id: Option<Uuid>,
     pub kanban_position: Option<i32>,
+    #[serde(default, deserialize_with = "crate::folders::deserialize_double_option")]
+    pub folder_id: Option<Option<Uuid>>,
     pub start_date: Option<DateTime<Utc>>,
     pub due_date: Option<DateTime<Utc>>,
     pub estimated_minutes: Option<i32>,
@@ -155,6 +158,7 @@ impl TicketService {
         let ticket = Ticket {
             id: Uuid::now_v7(),
             project_id: project.id,
+            folder_id: input.folder_id,
             code,
             title,
             description_md: input.description_md.unwrap_or_default(),
@@ -204,6 +208,9 @@ impl TicketService {
         }
         if let Some(pos) = input.kanban_position {
             ticket.kanban_position = pos;
+        }
+        if let Some(next_folder) = input.folder_id {
+            ticket.folder_id = next_folder;
         }
         if input.start_date.is_some() {
             ticket.start_date = input.start_date;

@@ -1,4 +1,5 @@
 import { markdownToHtml } from '$lib/editor/markdown';
+import type { Project, Ticket, TimeEntry } from '$lib/transport/client';
 
 function safeSlug(title: string): string {
   return (
@@ -124,4 +125,76 @@ export function exportAsPdf(title: string, markdown: string): void {
   setTimeout(() => {
     win.print();
   }, 250);
+}
+
+/**
+ * Construit le Markdown structuré d'une fiche Ticket pour export PDF.
+ */
+export function buildTicketReportMarkdown(ticket: Ticket, timeEntries: TimeEntry[] = []): string {
+  const lines: string[] = [
+    `# ${ticket.code} — ${ticket.title}`,
+    '',
+    `- **Type** : \`${ticket.ticket_type}\``,
+    `- **Priorité** : \`${ticket.priority}\``,
+    `- **Avancement** : ${ticket.progress_percent}%`
+  ];
+  if (ticket.start_date) lines.push(`- **Début** : ${ticket.start_date.slice(0, 10)}`);
+  if (ticket.due_date) lines.push(`- **Échéance** : ${ticket.due_date.slice(0, 10)}`);
+  if (ticket.estimated_minutes) lines.push(`- **Estimation** : ${ticket.estimated_minutes} min`);
+
+  lines.push('', '## Description', '', ticket.description_md || '_Aucune description._');
+
+  if (timeEntries.length > 0) {
+    const total = timeEntries.reduce((acc, e) => acc + e.duration_minutes, 0);
+    lines.push('', `## Temps passés (${total} min au total)`, '');
+    for (const entry of timeEntries) {
+      lines.push(
+        `- **${entry.category}** : ${entry.duration_minutes} min${entry.note ? ` — ${entry.note}` : ''}`
+      );
+    }
+  }
+  return lines.join('\n');
+}
+
+export function exportTicketAsPdf(ticket: Ticket, timeEntries: TimeEntry[] = []): void {
+  exportAsPdf(`${ticket.code} — ${ticket.title}`, buildTicketReportMarkdown(ticket, timeEntries));
+}
+
+/**
+ * Construit le Markdown structuré d'une synthèse Projet (+ ses tickets) pour export PDF.
+ */
+export function buildProjectReportMarkdown(project: Project, tickets: Ticket[] = []): string {
+  const total = tickets.length;
+  const done = tickets.filter((t) => t.progress_percent >= 100).length;
+  const avg =
+    total > 0 ? Math.round(tickets.reduce((acc, t) => acc + t.progress_percent, 0) / total) : 0;
+
+  const lines: string[] = [
+    `# Projet ${project.key} — ${project.name}`,
+    '',
+    `- **Clé** : \`${project.key}\``,
+    `- **Tickets actifs** : ${total} (dont ${done} terminés — avancement moyen ${avg}%)`,
+    '',
+    '## Description & Pointeurs',
+    '',
+    project.description || '_Aucune description renseignée._',
+    '',
+    '## Liste des Tickets',
+    ''
+  ];
+
+  if (tickets.length === 0) {
+    lines.push('_Aucun ticket associé à ce projet._');
+  } else {
+    for (const t of tickets) {
+      lines.push(
+        `- **${t.code}** — ${t.title} _(${t.ticket_type}, priorité ${t.priority}, ${t.progress_percent}%)_`
+      );
+    }
+  }
+  return lines.join('\n');
+}
+
+export function exportProjectAsPdf(project: Project, tickets: Ticket[] = []): void {
+  exportAsPdf(`Projet ${project.key} — ${project.name}`, buildProjectReportMarkdown(project, tickets));
 }

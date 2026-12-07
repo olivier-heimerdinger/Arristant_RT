@@ -98,3 +98,28 @@ Ce fichier trace les actions majeures effectuées par l'IA sur le projet pour pe
   - Backend Rust : entité `Workspace`, `WorkspaceRepository`, `WorkspaceService`, `X-Workspace-Id` vérifié sur Axum, endpoints `GET/POST /api/v1/workspaces` et commandes IPC Tauri 2.
   - Frontend SvelteKit : en-tête automatique `X-Workspace-Id` dans `client.ts`, sélecteur d'espace actif et création `+ Invité` dans `+layout.svelte`.
   - Documentation : `docs/02_architecture/adr/0006-multi-workspace-guest-isolation.md`, `docs/guide_utilisateur.md` (`v1.1.0`), `important/done/20261206_Sprint9_Espaces_Invites.md`.
+
+## 2026-12-07
+
+### Sprint 10 — Dossiers Hiérarchiques & Gestion Complète des Documents (`feature/sprint-10-folders-docs`)
+- **Action** : Implémentation des 7 premières fonctionnalités de `important/todo/FEATURES.md` (CRUD complet des Dossiers hiérarchiques et actions Renommer / Déplacer / Supprimer sur les Documents).
+- **Livrables** :
+  - Migrations SQL : `202612070003_folders.sql` (SQLite & PostgreSQL : table `folders` + colonne `folder_id` sur `pages`, `projects`, `tickets`, `attachments`).
+  - Backend Rust : entité `Folder`, `FolderRepository`, `FolderService` (avec détection anti-cycle `would_create_folder_cycle` et désérialisation double-option `null`), dépôts `SqliteFolderRepository` & `PostgresFolderRepository`, routes REST `/api/v1/folders` et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `FoldersRepositoryFacade` (`store.ts` + tests Vitest `folders.test.ts`), enrichissement de `TransportClient` et refonte de `/docs` (arborescence dossiers/sous-dossiers, création/renommage/déplacement/suppression dossiers & documents).
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.2.0`), `important/done/20261207_Sprint10_Dossiers_Docs.md`.
+
+### Sprint 11 — Fichiers dans les Dossiers, Classement Unifié & Pointeurs Croisés (`feature/sprint-11-files-pointers`)
+- **Action** : Implémentation des items 8 à 11 de `important/todo/FEATURES.md` (envoi/listage de fichiers dans les dossiers, classement des Tickets et Projets dans les dossiers, et liens croisés cliquables entre Docs, Fichiers, Tickets et Projets).
+- **Livrables** :
+  - Backend Rust : entité `StoredFile`, `FileRepository`, `FileService`, dépôts `SqliteFileRepository` & `PostgresFileRepository`, `folder_id` persisté sur `projects` & `tickets`, `PATCH /api/v1/projects/{id}`, `GET/POST/PATCH/DELETE /api/v1/files`, limite corps Axum 16 Mo et commandes IPC Tauri 2.
+  - Frontend SvelteKit : `FilesRepositoryFacade` (`lib/files/store.ts`), `pointers.ts` (+ tests Vitest `pointers.test.ts`), composant `PointerPicker.svelte` intégré dans `HybridEditor.svelte` (`📌 Pointer`), onglets unifiés `📄 Documents` / `📎 Fichiers` / `🎫 Tickets` / `📦 Projets` dans `/docs` et sélecteur de dossier + liens profonds dans `/kanban`.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.3.0`), `important/done/20261207_Sprint11_Fichiers_Pointeurs.md`.
+
+### Sprint 12 — Lanceur de Programmes & Workflows PDF Bidirectionnels (`feature/sprint-12-programs-pdf`)
+- **Action** : Implémentation des items 12 à 14 de `important/todo/FEATURES.md` (14/14 terminés).
+- **Livrables** :
+  - Lanceur de programmes : commande IPC native `launch_program` dans `apps/desktop/src-tauri/src/lib.rs`, module `apps/web/src/lib/programs/launcher.ts` (+ tests Vitest `launcher.test.ts`), support des schémas URI sûrs dans `markdown.ts` et bouton `🚀 Programme` dans `HybridEditor.svelte`.
+  - Export PDF complet : `exportTicketAsPdf` et `exportProjectAsPdf` dans `apps/web/src/lib/editor/export.ts`, boutons 1-clic dans `/docs` (Docs, Tickets, Projets) et `/kanban` (Ticket actif & `PDF Projet`).
+  - Import PDF : module `apps/web/src/lib/pdf/importer.ts` (`pdfjs-dist` + tests Vitest `importer.test.ts`), panneau `PdfImportModal.svelte` et bouton `📥 Importer PDF` dans `/docs` pour générer un Document, un Ticket ou un Projet depuis n'importe quel PDF.
+  - Documentation : `docs/03_api/api_contract.md`, `docs/guide_utilisateur.md` (`v1.4.0`), `important/done/20261207_Sprint12_Programmes_PDF.md`.

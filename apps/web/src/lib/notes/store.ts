@@ -80,6 +80,7 @@ function seedLocalData(): LocalSnapshot {
         id: p1Id,
         section_id: secArchId,
         parent_page_id: null,
+        folder_id: null,
         title: 'Bienvenue dans vos Notes (OneNote)',
         slug: 'bienvenue-notes',
         content_md: [
@@ -105,6 +106,7 @@ function seedLocalData(): LocalSnapshot {
         id: p2Id,
         section_id: secArchId,
         parent_page_id: p1Id,
+        folder_id: null,
         title: 'Sous-page : Checklist Podman',
         slug: 'checklist-podman',
         content_md: [
@@ -262,6 +264,7 @@ export class NotesRepositoryFacade {
       id: newId(),
       section_id: input.section_id,
       parent_page_id: input.parent_page_id ?? null,
+      folder_id: input.folder_id ?? null,
       title: input.title.trim(),
       slug: input.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       content_md: input.content_md ?? '',
@@ -304,6 +307,8 @@ export class NotesRepositoryFacade {
       ...prev,
       title: input.title ?? prev.title,
       content_md: input.content_md ?? prev.content_md,
+      section_id: input.section_id ?? prev.section_id,
+      folder_id: input.folder_id !== undefined ? input.folder_id : prev.folder_id ?? null,
       is_pinned: input.is_pinned ?? prev.is_pinned,
       updated_at: nowIso()
     };

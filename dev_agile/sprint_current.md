@@ -1,9 +1,10 @@
-# Sprint Actif — Sprint 9 Terminé (Espaces Invités Multi-Utilisateur — v1.1.0 sur `develop`)
+# Sprint Actif — Sprint 12 Terminé (Toutes les 14 Features livrées sur `develop`)
 
-## Bilan Global (Phases 0 à 9 Terminées)
-- [x] **Phases 0 à 7** : Architecture Hexagonale Duale (Tauri 2 + Axum, SQLite + PostgreSQL, Tantivy + Meilisearch, Whisper + Vosk, Ollama/OpenAI/Anthropic), Notes OneNote, Éditeur Hybride WYSIWYG/Split/Markdown (URLs, Images coller/fichier, SVG, Exports MD/HTML/PDF), Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T. + Rapports de temps, Colonnes rétractables.
-- [x] **Sprint 8** : Packaging Production Docker multi-stage, Traefik TLS (`web`/`websecure`/`myresolver`) & Authelia `ForwardAuth`.
-- [x] **Sprint 9** : Multi-utilisateur & **Espaces Invités isolés** (`workspaces`, provisioning auto par `Remote-User`, contrôle d'accès `X-Workspace-Id`, sélecteur d'espace + création `+ Invité`).
+## Bilan Global (Phases 0 à 12 Terminées)
+- [x] **Phases 0 à 9** : Architecture Hexagonale Duale, Notes OneNote, Éditeur Hybride, Kanban + Archives, Documentation + Cmd+K, Gantt + CPM, Dictée & IA, Dashboard R.T., Traefik TLS + Authelia `ForwardAuth`, Espaces Invités multi-utilisateur.
+- [x] **Sprint 10** : Dossiers hiérarchiques (CRUD + anti-cycle) & gestion complète des Docs (renommer, déplacer, supprimer).
+- [x] **Sprint 11** : Gestionnaire de Fichiers dans les dossiers, classement unifié (Docs, Fichiers, Tickets, Projets) et Pointeurs croisés (`📌 Pointer`).
+- [x] **Sprint 12** : **Lanceur de programmes** (`🚀 Programme`, URI schemes + Tauri 2 natif `launch_program`), **Export PDF complet** (Docs, Projets, Tickets) et **Import PDF → Doc / Ticket / Projet** (`pdfjs-dist`).
 
 ## Prochaine étape
-- Recette globale sur votre serveur Docker (Traefik + Authelia), puis merge `develop` → `main` et tag **`v1.1.0`** dès votre feu vert !
+- Recette des Sprints 10, 11 et 12, puis merge `develop` → `main` et mise à jour sur le serveur homelab (`rt.nshotech.at`) dès votre feu vert !

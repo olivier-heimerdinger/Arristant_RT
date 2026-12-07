@@ -41,6 +41,7 @@ impl PostgresProjectRepository {
         Project {
             id: row.get("id"),
             workspace_id: row.get("workspace_id"),
+            folder_id: row.try_get("folder_id").ok().flatten(),
             key: row.get("key"),
             name: row.get("name"),
             description: row.get("description"),
@@ -56,11 +57,12 @@ impl PostgresProjectRepository {
 impl ProjectRepository for PostgresProjectRepository {
     async fn create(&self, project: &Project) -> DomainResult<Project> {
         sqlx::query(
-            "INSERT INTO projects (id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+            "INSERT INTO projects (id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
         )
         .bind(project.id)
         .bind(project.workspace_id)
+        .bind(project.folder_id)
         .bind(&project.key)
         .bind(&project.name)
         .bind(&project.description)
@@ -80,7 +82,7 @@ impl ProjectRepository for PostgresProjectRepository {
 
     async fn list(&self) -> DomainResult<Vec<Project>> {
         let rows = sqlx::query(
-            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE deleted_at IS NULL ORDER BY created_at DESC",
         )
         .fetch_all(&self.pool)
@@ -95,7 +97,7 @@ impl ProjectRepository for PostgresProjectRepository {
 
     async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE id = $1 AND deleted_at IS NULL",
         )
         .bind(id)
@@ -111,7 +113,7 @@ impl ProjectRepository for PostgresProjectRepository {
 
     async fn find_by_key(&self, key: &str) -> DomainResult<Option<Project>> {
         let row = sqlx::query(
-            "SELECT id, workspace_id, key, name, description, color, created_at, updated_at, deleted_at
+            "SELECT id, workspace_id, folder_id, key, name, description, color, created_at, updated_at, deleted_at
              FROM projects WHERE key = $1 AND deleted_at IS NULL",
         )
         .bind(key)
@@ -123,6 +125,25 @@ impl ProjectRepository for PostgresProjectRepository {
         })?;
 
         Ok(row.as_ref().map(Self::map_row))
+    }
+
+    async fn update(&self, project: &Project) -> DomainResult<Project> {
+        sqlx::query(
+            "UPDATE projects SET name = $1, description = $2, color = $3, folder_id = $4, updated_at = $5 WHERE id = $6",
+        )
+        .bind(&project.name)
+        .bind(&project.description)
+        .bind(&project.color)
+        .bind(project.folder_id)
+        .bind(project.updated_at)
+        .bind(project.id)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| DomainError::Infrastructure {
+            provider: "postgres".into(),
+            message: e.to_string(),
+        })?;
+        Ok(project.clone())
     }
 
     async fn soft_delete(&self, id: Uuid) -> DomainResult<()> {

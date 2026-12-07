@@ -45,14 +45,25 @@ function renderInline(line: string): string {
     return `%%RT_PH_${idx}%%`;
   });
 
-  // Protéger les liens Markdown [label](https://...)
-  working = working.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) => {
-    const idx = placeholders.length;
-    placeholders.push(
-      `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
-    );
-    return `%%RT_PH_${idx}%%`;
-  });
+  // Protéger les liens Markdown externes, internes et URI de programmes (vscode://, ssh://, rdp://, etc.)
+  working = working.replace(
+    /\[([^\]]+)\]\(((?:https?:\/\/|\/(?:docs|kanban|notes|gantt|api\/v1\/attachments)|(?:vscode|cursor|zed|jetbrains|obsidian|ssh|rdp|vnc|slack|msteams|figma|iterm2|terminal|mailto|tel|file):)[^\s)]+)\)/gi,
+    (_m, label: string, url: string) => {
+      const idx = placeholders.length;
+      const isWebExternal = /^https?:\/\//i.test(url) || url.startsWith('/api/v1/attachments/');
+      const isInternal = url.startsWith('/');
+      const isProgram = !isWebExternal && !isInternal;
+      if (isProgram) {
+        placeholders.push(
+          `<a class="rt-app-link" href="${escapeHtml(url)}" data-program-uri="${escapeHtml(url)}">${escapeHtml(label)}</a>`
+        );
+      } else {
+        const attrs = isWebExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+        placeholders.push(`<a href="${escapeHtml(url)}"${attrs}>${escapeHtml(label)}</a>`);
+      }
+      return `%%RT_PH_${idx}%%`;
+    }
+  );
 
   // Échapper le reste
   let out = escapeHtml(working);

@@ -1,11 +1,33 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
+use crate::entities::file::StoredFile;
+use crate::entities::folder::Folder;
 use crate::entities::note::{Notebook, Page, PageRevision, Section};
 use crate::entities::project::Project;
 use crate::entities::ticket::{KanbanColumn, TaskDependency, Ticket, TimeEntry};
 use crate::entities::workspace::Workspace;
 use crate::error::DomainResult;
+
+/// Port de persistance des fichiers stockés (table `attachments`, SQLite & PostgreSQL).
+#[async_trait]
+pub trait FileRepository: Send + Sync {
+    async fn list_by_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<StoredFile>>;
+    async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<StoredFile>>;
+    async fn create(&self, file: &StoredFile) -> DomainResult<StoredFile>;
+    async fn update(&self, file: &StoredFile) -> DomainResult<StoredFile>;
+    async fn delete(&self, id: Uuid) -> DomainResult<()>;
+}
+
+/// Port de persistance des dossiers hiérarchiques (SQLite & PostgreSQL).
+#[async_trait]
+pub trait FolderRepository: Send + Sync {
+    async fn list_by_workspace(&self, workspace_id: Uuid) -> DomainResult<Vec<Folder>>;
+    async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Folder>>;
+    async fn create(&self, folder: &Folder) -> DomainResult<Folder>;
+    async fn update(&self, folder: &Folder) -> DomainResult<Folder>;
+    async fn soft_delete(&self, id: Uuid) -> DomainResult<()>;
+}
 
 /// Port de persistance des espaces de travail (Principal & Invités).
 #[async_trait]
@@ -31,6 +53,7 @@ pub trait ProjectRepository: Send + Sync {
     }
     async fn find_by_id(&self, id: Uuid) -> DomainResult<Option<Project>>;
     async fn find_by_key(&self, key: &str) -> DomainResult<Option<Project>>;
+    async fn update(&self, project: &Project) -> DomainResult<Project>;
     async fn soft_delete(&self, id: Uuid) -> DomainResult<()>;
     fn engine_name(&self) -> &'static str;
 }

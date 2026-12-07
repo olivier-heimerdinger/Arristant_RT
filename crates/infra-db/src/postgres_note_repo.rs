@@ -57,6 +57,7 @@ impl PostgresNoteRepository {
             id: row.get("id"),
             section_id: row.get("section_id"),
             parent_page_id: row.get("parent_page_id"),
+            folder_id: row.get("folder_id"),
             title: row.get("title"),
             slug: row.get("slug"),
             content_md: row.get("content_md"),
@@ -158,12 +159,13 @@ impl NoteRepository for PostgresNoteRepository {
 
     async fn create_page(&self, page: &Page) -> DomainResult<Page> {
         sqlx::query(
-            "INSERT INTO pages (id, section_id, parent_page_id, title, slug, content_md, kind, position, is_pinned, created_at, updated_at, deleted_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            "INSERT INTO pages (id, section_id, parent_page_id, folder_id, title, slug, content_md, kind, position, is_pinned, created_at, updated_at, deleted_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
         )
         .bind(page.id)
         .bind(page.section_id)
         .bind(page.parent_page_id)
+        .bind(page.folder_id)
         .bind(&page.title)
         .bind(&page.slug)
         .bind(&page.content_md)
@@ -201,11 +203,13 @@ impl NoteRepository for PostgresNoteRepository {
 
     async fn update_page(&self, page: &Page) -> DomainResult<Page> {
         sqlx::query(
-            "UPDATE pages SET title = $1, slug = $2, content_md = $3, is_pinned = $4, updated_at = $5 WHERE id = $6",
+            "UPDATE pages SET title = $1, slug = $2, content_md = $3, section_id = $4, folder_id = $5, is_pinned = $6, updated_at = $7 WHERE id = $8",
         )
         .bind(&page.title)
         .bind(&page.slug)
         .bind(&page.content_md)
+        .bind(page.section_id)
+        .bind(page.folder_id)
         .bind(page.is_pinned)
         .bind(page.updated_at)
         .bind(page.id)

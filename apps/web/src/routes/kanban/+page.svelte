@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import HybridEditor from '$lib/components/HybridEditor.svelte';
+  import { exportProjectAsPdf, exportTicketAsPdf } from '$lib/editor/export';
+  import { FoldersRepositoryFacade, flattenFolderTree } from '$lib/folders/store';
   import { TicketsRepositoryFacade } from '$lib/tickets/store';
   import { TICKET_TEMPLATES } from '$lib/tickets/templates';
   import type {
+    Folder,
     KanbanColumn,
     Priority,
     Project,
@@ -14,8 +17,11 @@
   } from '$lib/transport/client';
 
   const store = new TicketsRepositoryFacade();
+  const folderStore = new FoldersRepositoryFacade();
 
   let projects = $state<Project[]>([]);
+  let folders = $state<Folder[]>([]);
+  let folderTree = $derived(flattenFolderTree(folders));
   let selectedProjectId = $state<string | null>(null);
   let columns = $state<KanbanColumn[]>([]);
   let tickets = $state<Ticket[]>([]);
@@ -74,10 +80,28 @@
   }
 
   async function loadProjects() {
-    projects = await store.listProjects();
+    const [loadedProjects, loadedFolders] = await Promise.all([
+      store.listProjects(),
+      folderStore.listFolders()
+    ]);
+    projects = loadedProjects;
+    folders = loadedFolders;
     backendMode = store.backendMode;
-    if (!selectedProjectId && projects.length > 0) {
-      await selectProject(projects[0].id);
+
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const reqProject = params?.get('project');
+    const reqTicket = params?.get('ticket');
+
+    const initialProject =
+      (reqProject && projects.find((p) => p.id === reqProject)?.id) ||
+      (!selectedProjectId && projects.length > 0 ? projects[0].id : selectedProjectId);
+
+    if (initialProject) {
+      await selectProject(initialProject);
+      if (reqTicket) {
+        const target = tickets.find((t) => t.id === reqTicket);
+        if (target) await openTicket(target);
+      }
     }
   }
 
@@ -230,6 +254,19 @@
           {/each}
         </select>
       {/if}
+
+      <button
+        type="button"
+        class="uk-button uk-button-default uk-button-small"
+        disabled={!selectedProjectId}
+        onclick={() => {
+          const cur = projects.find((p) => p.id === selectedProjectId);
+          if (cur) exportProjectAsPdf(cur, tickets);
+        }}
+        title="Exporter la synthèse complète du projet et ses tickets en PDF"
+      >
+        PDF Projet
+      </button>
 
       <button
         type="button"
@@ -460,6 +497,14 @@
             />
           </div>
           <div style="display: flex; gap: 0.4rem;">
+            <button
+              type="button"
+              class="uk-button uk-button-default uk-button-small"
+              onclick={() => exportTicketAsPdf(activeTicket, activeTimeEntries)}
+              title="Générer la fiche PDF de ce ticket"
+            >
+              Exporter PDF
+            </button>
             <button type="button" class="uk-button uk-button-danger uk-button-small" onclick={handleArchiveActive}>
               Archiver
             </button>
@@ -493,6 +538,22 @@
               <option value="medium">Moyenne</option>
               <option value="high">Haute</option>
               <option value="critical">Critique</option>
+            </select>
+          </label>
+          <label style="font-size: 0.8rem;">
+            Dossier
+            <select
+              class="uk-select uk-form-small"
+              value={activeTicket.folder_id ?? ''}
+              onchange={(e) => {
+                const v = (e.currentTarget as HTMLSelectElement).value;
+                handleUpdateActive({ folder_id: v === '' ? null : v });
+              }}
+            >
+              <option value="">Sans dossier (racine)</option>
+              {#each folderTree as node (node.folder.id)}
+                <option value={node.folder.id}>{node.pathLabel}</option>
+              {/each}
             </select>
           </label>
           <label style="font-size: 0.8rem;">

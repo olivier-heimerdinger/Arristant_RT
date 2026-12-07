@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::extract::{Path, Query, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -9,12 +9,14 @@ use axum::routing::{delete, get, patch};
 use axum::{Extension, Json, Router};
 use base64::Engine as _;
 use core_application::ai::{AiAssistantService, AiGenerateInput};
+use core_application::files::{FileService, UpdateFileInput};
+use core_application::folders::{CreateFolderInput, FolderService, UpdateFolderInput};
 use core_application::gantt::{CreateDependencyInput, GanttService};
 use core_application::health::SystemHealth;
 use core_application::notes::{
     CreateNotebookInput, CreatePageInput, CreateSectionInput, NoteService, UpdatePageInput,
 };
-use core_application::projects::{CreateProjectInput, ProjectService};
+use core_application::projects::{CreateProjectInput, ProjectService, UpdateProjectInput};
 use core_application::search::SearchService;
 use core_application::tickets::{
     CreateColumnInput, CreateTicketInput, LogTimeInput, TicketService, UpdateTicketInput,
@@ -52,6 +54,8 @@ struct AuthUser {
 #[derive(Clone)]
 struct AppState {
     workspace_service: Arc<WorkspaceService>,
+    folder_service: Arc<FolderService>,
+    file_service: Arc<FileService>,
     project_service: Arc<ProjectService>,
     note_service: Arc<NoteService>,
     ticket_service: Arc<TicketService>,
@@ -179,6 +183,125 @@ async fn create_workspace(
         .await
         .map_err(ApiError)?;
     Ok((StatusCode::CREATED, Json(json!(created))))
+}
+
+// --- Dossiers hiérarchiques ---
+async fn list_folders(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let items = state.folder_service.list_folders(ws_id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn create_folder(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Json(input): Json<CreateFolderInput>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let item = state
+        .folder_service
+        .create_folder(ws_id, input)
+        .await
+        .map_err(ApiError)?;
+    Ok((StatusCode::CREATED, Json(json!(item))))
+}
+
+async fn update_folder(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UpdateFolderInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let item = state.folder_service.update_folder(id, input).await.map_err(ApiError)?;
+    Ok(Json(json!(item)))
+}
+
+async fn delete_folder(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    state.folder_service.delete_folder(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+// --- Fichiers stockés dans les dossiers ---
+#[derive(Debug, Deserialize)]
+struct UploadFileRequest {
+    filename: String,
+    mime_type: Option<String>,
+    data_base64: String,
+    folder_id: Option<Uuid>,
+}
+
+async fn list_files(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let items = state.file_service.list_files(ws_id).await.map_err(ApiError)?;
+    Ok(Json(json!(items)))
+}
+
+async fn upload_file(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: HeaderMap,
+    Json(input): Json<UploadFileRequest>,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let ws_id = resolve_workspace_id(&state, &user, &headers).await?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(input.data_base64.trim())
+        .map_err(|e| ApiError(DomainError::Validation(format!("Fichier base64 invalide : {e}"))))?;
+
+    let safe_name = sanitize_filename(&input.filename);
+    let key = format!("{}_{}", Uuid::now_v7(), safe_name);
+    let mime = input
+        .mime_type
+        .filter(|m| !m.trim().is_empty())
+        .unwrap_or_else(|| mime_from_key(&safe_name).to_string());
+
+    state.storage.put(&key, &bytes, &mime).await.map_err(ApiError)?;
+    let stored = state
+        .file_service
+        .register_file(ws_id, input.folder_id, input.filename, mime, bytes.len() as i64, key)
+        .await
+        .map_err(ApiError)?;
+
+    Ok((StatusCode::CREATED, Json(json!(stored))))
+}
+
+async fn update_file(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UpdateFileInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let updated = state.file_service.update_file(id, input).await.map_err(ApiError)?;
+    Ok(Json(json!(updated)))
+}
+
+async fn delete_file(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if let Ok(Some(existing)) = state.file_service.find_file(id).await {
+        let _ = state.storage.delete(&existing.storage_key).await;
+    }
+    state.file_service.delete_file(id).await.map_err(ApiError)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn update_project(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<UpdateProjectInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let updated = state.project_service.update_project(id, input).await.map_err(ApiError)?;
+    Ok(Json(json!(updated)))
 }
 
 struct ApiError(DomainError);
@@ -574,6 +697,20 @@ fn mime_from_key(key: &str) -> &'static str {
         "image/webp"
     } else if lower.ends_with(".gif") {
         "image/gif"
+    } else if lower.ends_with(".pdf") {
+        "application/pdf"
+    } else if lower.ends_with(".txt") || lower.ends_with(".log") {
+        "text/plain; charset=utf-8"
+    } else if lower.ends_with(".md") {
+        "text/markdown; charset=utf-8"
+    } else if lower.ends_with(".csv") {
+        "text/csv; charset=utf-8"
+    } else if lower.ends_with(".json") {
+        "application/json"
+    } else if lower.ends_with(".html") || lower.ends_with(".htm") {
+        "text/html; charset=utf-8"
+    } else if lower.ends_with(".zip") {
+        "application/zip"
     } else {
         "application/octet-stream"
     }
@@ -691,6 +828,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let state = AppState {
         workspace_service: Arc::new(WorkspaceService::new(repos.workspaces)),
+        folder_service: Arc::new(FolderService::new(repos.folders)),
+        file_service: Arc::new(FileService::new(repos.files)),
         project_service: Arc::new(ProjectService::new(repos.projects.clone())),
         note_service: Arc::new(NoteService::new(repos.notes)),
         ticket_service: Arc::new(TicketService::new(repos.tickets.clone(), repos.projects)),
@@ -718,8 +857,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/v1/health", get(get_health))
         .route("/api/v1/auth/me", get(get_auth_me))
         .route("/api/v1/workspaces", get(list_workspaces).post(create_workspace))
+        .route("/api/v1/folders", get(list_folders).post(create_folder))
+        .route("/api/v1/folders/{id}", patch(update_folder).delete(delete_folder))
+        .route("/api/v1/files", get(list_files).post(upload_file))
+        .route("/api/v1/files/{id}", patch(update_file).delete(delete_file))
         .route("/api/v1/projects", get(list_projects).post(create_project))
-        .route("/api/v1/projects/{id}", delete(delete_project))
+        .route("/api/v1/projects/{id}", patch(update_project).delete(delete_project))
         .route("/api/v1/notebooks", get(list_notebooks).post(create_notebook))
         .route("/api/v1/notebooks/{id}", delete(delete_notebook))
         .route("/api/v1/sections", get(list_sections).post(create_section))
@@ -753,7 +896,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let app = app.layer(cors).layer(TraceLayer::new_for_http());
+    let app = app
+        .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+        .layer(cors)
+        .layer(TraceLayer::new_for_http());
 
     let port: u16 = std::env::var("PORT")
         .ok()

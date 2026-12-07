@@ -54,6 +54,10 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
   - `400 Bad Request` : clé invalide (2 à 10 caractères alphanumériques) ou nom vide.
   - `409 Conflict` : clé projet déjà existante.
 
+### Modifier / classer un projet dans un dossier *(Sprint 11)*
+- **REST** : `PATCH /api/v1/projects/{id}` (`name`, `description`, `color`, `folder_id`)
+- **Tauri IPC** : `invoke("update_project", { id, input })`
+
 ### Archiver (soft-delete) un projet
 - **REST** : `DELETE /api/v1/projects/{id}`
 - **Tauri IPC** : `invoke("delete_project", { id })`
@@ -72,9 +76,9 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | Créer une section | `POST /api/v1/sections` | `invoke("create_section", { input })` |
 | Archiver une section | `DELETE /api/v1/sections/{id}` | `invoke("delete_section", { id })` |
 | Lister les pages d'une section | `GET /api/v1/pages?section_id={id}` | `invoke("list_pages", { sectionId })` |
-| Créer une page / sous-page | `POST /api/v1/pages` | `invoke("create_page", { input })` |
-| Modifier une page (autosave / révision) | `PATCH /api/v1/pages/{id}` | `invoke("update_page", { id, input })` |
-| Archiver une page | `DELETE /api/v1/pages/{id}` | `invoke("delete_page", { id })` |
+| Créer une page / sous-page (avec `folder_id` optionnel) | `POST /api/v1/pages` | `invoke("create_page", { input })` |
+| Modifier / renommer / déplacer une page (`title`, `section_id`, `folder_id`, `content_md`) | `PATCH /api/v1/pages/{id}` | `invoke("update_page", { id, input })` |
+| Archiver / supprimer une page ou un document | `DELETE /api/v1/pages/{id}` | `invoke("delete_page", { id })` |
 | Lister les révisions d'une page | `GET /api/v1/pages/{id}/revisions` | `invoke("list_page_revisions", { pageId })` |
 
 ---
@@ -130,3 +134,34 @@ Conformément à l'[ADR-0001](../02_architecture/adr/0001-dual-runtime-tauri-axu
 | :--- | :--- |
 | Uploader une image ou un SVG (`base64`) | `POST /api/v1/attachments` |
 | Télécharger / afficher une pièce jointe | `GET /api/v1/attachments/{key}` |
+
+---
+
+## 9. Dossiers Hiérarchiques (`Folder`) *(Sprint 10)*
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Lister les dossiers de l'espace actif | `GET /api/v1/folders` | `invoke("list_folders")` |
+| Créer un dossier ou sous-dossier | `POST /api/v1/folders` | `invoke("create_folder", { input })` |
+| Renommer ou déplacer un dossier (anti-cycle) | `PATCH /api/v1/folders/{id}` | `invoke("update_folder", { id, input })` |
+| Supprimer un dossier *(détache sous-dossiers, docs, fichiers, tickets & projets à la racine)* | `DELETE /api/v1/folders/{id}` | `invoke("delete_folder", { id })` |
+
+---
+
+## 10. Fichiers Stockés dans les Dossiers (`StoredFile`) *(Sprint 11)*
+
+| Action | Mode Webservice (REST Axum) | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Lister les fichiers de l'espace actif | `GET /api/v1/files` | `invoke("list_files")` |
+| Téléverser un fichier (tout type, base64 ≤ 16 Mo) dans un dossier | `POST /api/v1/files` | `invoke("upload_file", { input })` |
+| Renommer ou déplacer un fichier vers un dossier | `PATCH /api/v1/files/{id}` | `invoke("update_file", { id, input })` |
+| Supprimer un fichier (métadonnées + blob) | `DELETE /api/v1/files/{id}` | `invoke("delete_file", { id })` |
+| Télécharger / ouvrir un fichier | `GET /api/v1/attachments/{storage_key}` | Stockage local `./data/attachments/` |
+
+---
+
+## 11. Lanceur de Programmes Natif *(Sprint 12)*
+
+| Action | Mode Webservice | Mode Desktop (IPC Tauri 2) |
+| :--- | :--- | :--- |
+| Ouvrir un programme / URI (`vscode://`, `ssh://`, `rdp://`, `file:///`, …) | Gestionnaire de protocole OS navigateur | `invoke("launch_program", { target })` *(OS `open` / `xdg-open` / `cmd /C start`)* |
