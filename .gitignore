@@ -2,6 +2,8 @@
 .env
 infra/.env
 infra/.env.prod
+infra/homelab/.env.homelab
+infra/homelab/authelia/
 node_modules/
 target/
 data/

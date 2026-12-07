@@ -1,0 +1,157 @@
+# Stack Homelab complète pour rt.nshotech.at + Authelia dédié sur auth-rt.nshotech.at
+# Générée et lancée automatiquement par : ./infra/homelab/setup_homelab.sh
+
+services:
+  authelia:
+    image: docker.io/authelia/authelia:4.38
+    container_name: assistant_rt_authelia
+    restart: unless-stopped
+    networks:
+      - web
+      - internal
+    volumes:
+      - ./authelia:/config
+    environment:
+      TZ: Europe/Paris
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET: ${AUTHELIA_JWT_SECRET}
+      AUTHELIA_SESSION_SECRET: ${AUTHELIA_SESSION_SECRET}
+      AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.assistant_rt_authelia.entrypoints=websecure
+      - traefik.http.routers.assistant_rt_authelia.rule=Host(`${AUTHELIA_HOST}`)
+      - traefik.http.services.assistant_rt_authelia.loadbalancer.server.port=9091
+      - traefik.http.routers.assistant_rt_authelia.tls=true
+      - traefik.http.routers.assistant_rt_authelia.tls.certresolver=myresolver
+      # Middleware ForwardAuth dédié à Assistant R.T.
+      - traefik.http.middlewares.assistant_rt_auth.forwardauth.address=http://assistant_rt_authelia:9091/api/authz/forward-auth
+      - traefik.http.middlewares.assistant_rt_auth.forwardauth.trustForwardHeader=true
+      - traefik.http.middlewares.assistant_rt_auth.forwardauth.authResponseHeaders=Remote-User,Remote-Groups,Remote-Name,Remote-Email
+
+  app:
+    build:
+      context: ../..
+      dockerfile: infra/Containerfile.prod
+    container_name: assistant_rt_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+      authelia:
+        condition: service_started
+    networks:
+      - web
+      - internal
+    volumes:
+      - app_data:/app/data
+    environment:
+      PORT: 8080
+      STATIC_DIR: /app/static
+      RUST_LOG: ${RUST_LOG:-info}
+      AUTH_MODE: forward_auth
+      DATABASE_URL: postgres://${POSTGRES_USER:-assistant_rt}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-assistant_rt}
+      MEILISEARCH_URL: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY}
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      STT_PROVIDER: ${STT_PROVIDER:-whisper (self-hosted)}
+      WHISPER_URL: ${WHISPER_URL:-http://whisper:8000}
+      WHISPER_MODEL: ${WHISPER_MODEL:-Systran/faster-whisper-small}
+      VOSK_URL: ${VOSK_URL:-http://vosk:2700}
+      AI_PROVIDER: ${AI_PROVIDER:-ollama (local)}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.assistant_rt_FRONT.entrypoints=websecure
+      - traefik.http.routers.assistant_rt_FRONT.rule=Host(`${HOST}`)
+      - traefik.http.services.assistant_rt_FRONT.loadbalancer.server.port=8080
+      - traefik.http.routers.assistant_rt_FRONT.tls=true
+      - traefik.http.routers.assistant_rt_FRONT.tls.certresolver=myresolver
+      - traefik.http.routers.assistant_rt_FRONT.middlewares=assistant_rt_auth@docker
+
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    container_name: assistant_rt_postgres
+    restart: unless-stopped
+    networks:
+      - internal
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-assistant_rt}
+      POSTGRES_USER: ${POSTGRES_USER:-assistant_rt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-assistant_rt} -d ${POSTGRES_DB:-assistant_rt}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  meilisearch:
+    image: docker.io/getmeili/meilisearch:v1.12
+    container_name: assistant_rt_meilisearch
+    restart: unless-stopped
+    networks:
+      - internal
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+    volumes:
+      - meili_data:/meili_data
+
+  rustfs:
+    image: docker.io/rustfs/rustfs:latest
+    container_name: assistant_rt_rustfs
+    restart: unless-stopped
+    networks:
+      - internal
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-assistant_rt}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+    volumes:
+      - rustfs_data:/data
+
+  ollama:
+    image: docker.io/ollama/ollama:latest
+    container_name: assistant_rt_ollama
+    profiles: ["ai"]
+    restart: unless-stopped
+    networks:
+      - internal
+    volumes:
+      - ollama_data:/root/.ollama
+
+  whisper:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    container_name: assistant_rt_whisper
+    profiles: ["stt"]
+    restart: unless-stopped
+    networks:
+      - internal
+
+  vosk:
+    image: docker.io/alphacep/kaldi-fr:latest
+    container_name: assistant_rt_vosk
+    profiles: ["stt-alt"]
+    restart: unless-stopped
+    networks:
+      - internal
+
+networks:
+  web:
+    external: true
+  internal:
+    driver: bridge
+
+volumes:
+  app_data:
+  pg_data:
+  meili_data:
+  rustfs_data:
+  ollama_data:
