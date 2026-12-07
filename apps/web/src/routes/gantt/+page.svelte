@@ -105,28 +105,67 @@
 
   let criticalSet = $derived(new Set(schedule.critical_task_ids));
 
-  let headerTicks = $derived.by(() => {
-    const ticks: Array<{ label: string; leftPct: number }> = [];
+  interface TimelineCell {
+    label: string;
+    sublabel?: string;
+    isWeekend: boolean;
+    isToday: boolean;
+  }
+
+  let timelineCells = $derived.by<TimelineCell[]>(() => {
+    const todayKey = new Date().toDateString();
+    const cells: TimelineCell[] = [];
+
     if (horizonDays === 1) {
-      // Échelle horaire : 00h -> 24h par pas de 2h
+      const isToday = windowStart.toDateString() === todayKey;
       for (let h = 0; h < 24; h += 2) {
-        ticks.push({
+        cells.push({
           label: `${String(h).padStart(2, '0')}h`,
-          leftPct: (h / 24) * 100
+          isWeekend: h < 8 || h >= 18,
+          isToday
         });
       }
-      return ticks;
+      return cells;
     }
 
-    const step = horizonDays <= 7 ? 1 : horizonDays <= 14 ? 2 : horizonDays <= 30 ? 3 : 10;
+    if (horizonDays === 7) {
+      for (let d = 0; d < 7; d++) {
+        const dt = new Date(windowStartMs + d * DAY_MS);
+        const wd = dt.getDay();
+        cells.push({
+          label: dt.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''),
+          sublabel: dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+          isWeekend: wd === 0 || wd === 6,
+          isToday: dt.toDateString() === todayKey
+        });
+      }
+      return cells;
+    }
+
+    if (horizonDays === 14) {
+      for (let d = 0; d < 14; d++) {
+        const dt = new Date(windowStartMs + d * DAY_MS);
+        const wd = dt.getDay();
+        cells.push({
+          label: dt.toLocaleDateString('fr-FR', { day: '2-digit' }),
+          sublabel: dt.toLocaleDateString('fr-FR', { weekday: 'narrow' }),
+          isWeekend: wd === 0 || wd === 6,
+          isToday: dt.toDateString() === todayKey
+        });
+      }
+      return cells;
+    }
+
+    const step = horizonDays <= 30 ? 2 : 10;
     for (let d = 0; d < horizonDays; d += step) {
       const dt = new Date(windowStartMs + d * DAY_MS);
-      ticks.push({
+      cells.push({
         label: dt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }),
-        leftPct: (d / horizonDays) * 100
+        isWeekend: false,
+        isToday: dt.toDateString() === todayKey
       });
     }
-    return ticks;
+    return cells;
   });
 
   let projectTimeTotals = $derived.by(() => {
@@ -321,7 +360,7 @@
       <div role="group" aria-label="Échelle temporelle" style="display: flex; gap: 0.2rem; flex-wrap: wrap;">
         {#each [
           { days: 1, label: 'Jour (h)' },
-          { days: 7, label: 'Semaine' },
+          { days: 7, label: '1 semaine' },
           { days: 14, label: '2 sem.' },
           { days: 30, label: '1 mois' },
           { days: 90, label: 'Trimestre' }
@@ -402,9 +441,21 @@
         <div title="Temps passé cumulé (+ saisie rapide)">Passé</div>
         <div title="Reste À Faire (auto = Estimé - Passé, ou saisie manuelle)">RAF</div>
         <div>%</div>
-        <div class="gantt-timeline-header">
-          {#each headerTicks as tick}
-            <span class="gantt-tick" style="left: {tick.leftPct}%;">{tick.label}</span>
+        <div
+          class="gantt-timeline-header-grid"
+          style="grid-template-columns: repeat({timelineCells.length}, minmax(0, 1fr));"
+        >
+          {#each timelineCells as cell}
+            <div
+              class="gantt-header-cell"
+              class:is-weekend={cell.isWeekend}
+              class:is-today={cell.isToday}
+            >
+              <span>{cell.label}</span>
+              {#if cell.sublabel}
+                <span class="gantt-header-sub">{cell.sublabel}</span>
+              {/if}
+            </div>
           {/each}
         </div>
       </div>
@@ -513,10 +564,19 @@
             </div>
 
             <div class="gantt-track">
-              <!-- Lignes verticales alignées sur les graduations -->
-              {#each headerTicks as tick}
-                <div class="gantt-gridline" style="left: {tick.leftPct}%;"></div>
-              {/each}
+              <!-- Grille calendrier 1:1 alignée sur les colonnes d'en-tête -->
+              <div
+                class="gantt-cells-bg"
+                style="grid-template-columns: repeat({timelineCells.length}, minmax(0, 1fr));"
+              >
+                {#each timelineCells as cell}
+                  <div
+                    class="gantt-cell"
+                    class:is-weekend={cell.isWeekend}
+                    class:is-today={cell.isToday}
+                  ></div>
+                {/each}
+              </div>
 
               {#if nowMarkerPct !== null}
                 <div class="gantt-now-line" style="left: {nowMarkerPct}%;" title="Maintenant"></div>
@@ -712,34 +772,72 @@
     border-bottom: 1px solid var(--rt-border);
   }
 
-  .gantt-timeline-header {
-    position: relative;
-    height: 1.4rem;
+  .gantt-timeline-header-grid {
+    display: grid;
+    border: 1px solid var(--rt-border);
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+    background: var(--rt-surface);
   }
 
-  .gantt-tick {
-    position: absolute;
-    top: 0;
-    font-size: 0.72rem;
+  .gantt-header-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem 0.1rem;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    border-right: 1px solid var(--rt-border);
+    text-transform: capitalize;
     white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .gantt-header-cell:last-child {
+    border-right: none;
+  }
+
+  .gantt-header-sub {
+    font-size: 0.64rem;
+    opacity: 0.8;
+    font-weight: 400;
+  }
+
+  .gantt-header-cell.is-weekend,
+  .gantt-cell.is-weekend {
+    background: color-mix(in srgb, var(--rt-muted) 10%, transparent);
+  }
+
+  .gantt-header-cell.is-today,
+  .gantt-cell.is-today {
+    background: color-mix(in srgb, var(--rt-accent) 12%, transparent);
+    color: var(--rt-heading);
   }
 
   .gantt-track {
     position: relative;
-    height: 28px;
+    height: 32px;
     background: var(--rt-bg);
     border: 1px solid var(--rt-border);
-    border-radius: 6px;
+    border-radius: 4px;
     overflow: hidden;
   }
 
-  .gantt-gridline {
+  .gantt-cells-bg {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: color-mix(in srgb, var(--rt-border) 55%, transparent);
+    inset: 0;
+    display: grid;
     pointer-events: none;
+  }
+
+  .gantt-cell {
+    border-right: 1px solid color-mix(in srgb, var(--rt-border) 75%, transparent);
+    height: 100%;
+  }
+
+  .gantt-cell:last-child {
+    border-right: none;
   }
 
   .gantt-now-line {
